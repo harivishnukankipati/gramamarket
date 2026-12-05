@@ -1,0 +1,13 @@
+{
+  "name": "grama-connect-marketplace",
+  "version": "2.0.0",
+  "description": "Grama Connect Marketplace with Local Delivery Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

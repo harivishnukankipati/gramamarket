@@ -57,6 +57,46 @@ function computeEtaMinutes(distanceKm, speedMps) {
   return Math.max(1, Math.round((distanceKm / speedKmh) * 60));
 }
 
+function normalizePhoneKey(value) {
+  const raw = String(value || "").trim();
+  if (!raw || raw.includes("@") || /[a-z]/i.test(raw)) return "";
+  const digits = raw.replace(/\D+/g, "");
+  if (digits.length < 6) return "";
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return digits;
+}
+
+function findUsersByIdentity(db, rawIdentity, role = "") {
+  let identity = String(rawIdentity || "").trim().toLowerCase();
+  if (!identity) return [];
+  if (identity === "buyer.demo@gramamarket.local" || identity === "customer.demo") {
+    identity = "customer.demo@gramamarket.local";
+  }
+  const aliasMap = { delivery: "partner", customer: "buyer" };
+  const lookupList = aliasMap[identity] ? [identity, aliasMap[identity]] : [identity];
+
+  for (const term of lookupList) {
+    const exactRows = role
+      ? db.prepare("SELECT * FROM users WHERE role = ? AND (LOWER(email) = ? OR LOWER(username) = ? OR LOWER(phone) = ?)").all(role, term, term, term)
+      : db.prepare("SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? OR LOWER(phone) = ?").all(term, term, term);
+    if (exactRows.length) return exactRows;
+  }
+
+  const phoneKey = normalizePhoneKey(identity);
+  if (phoneKey) {
+    const candidates = role
+      ? db.prepare("SELECT * FROM users WHERE role = ?").all(role)
+      : db.prepare("SELECT * FROM users").all();
+    const phoneMatches = candidates.filter(u => normalizePhoneKey(u.phone) === phoneKey);
+    if (phoneMatches.length) return phoneMatches;
+  }
+
+  return role
+    ? db.prepare("SELECT * FROM users WHERE role = ? AND LOWER(TRIM(name)) = ?").all(role, identity)
+    : db.prepare("SELECT * FROM users WHERE LOWER(TRIM(name)) = ?").all(identity);
+}
+
 async function geocodeAddress(query) {
   const q = String(query || "").trim();
   if (!q || process.env.GRAMA_SKIP_GEOCODE === "1") return null;
@@ -446,12 +486,24 @@ function createApp(options = {}) {
         rows = db.prepare("SELECT * FROM orders WHERE business_id = ? AND is_demo = ? ORDER BY created_at DESC").all(biz.id, demoFlag);
       }
     } else if (user.role === "delivery_partner") {
-      rows = db.prepare("SELECT * FROM orders WHERE delivery_partner_id = ? AND is_demo = ? ORDER BY created_at DESC")
-        .all(user.id, demoFlag);
+      rows = db.prepare(`
+        SELECT o.* FROM orders o
+        LEFT JOIN delivery_requests dr ON dr.order_id = o.id
+        WHERE o.is_demo = ?
+          AND (
+            o.delivery_partner_id = ?
+            OR (o.delivery_partner_id = '' AND dr.request_status = 'open' AND o.status NOT IN ('Cancelled', 'Rejected', 'Delivered', 'COD Collected', 'Delivery Failed'))
+          )
+        ORDER BY o.created_at DESC
+      `).all(demoFlag, user.id).filter(row => {
+        if (row.delivery_partner_id === user.id) return true;
+        const declined = safeJsonParse(row.declined_partner_ids_json, []);
+        return !declined.includes(user.id);
+      });
     } else {
       rows = db.prepare("SELECT * FROM orders WHERE customer_id = ? ORDER BY created_at DESC").all(user.id);
     }
-    return rows.map(row => serializeOrder(row, db, user.role));
+    return rows.map(row => serializeOrder(row, db, user.role, user.id));
   }
 
   function canAccessOrder(user, order) {
@@ -494,7 +546,7 @@ function createApp(options = {}) {
   function getScopedCart(userId) {
     return db.prepare(`
       SELECT c.id, c.product_id, c.business_id, c.quantity, c.created_at, c.updated_at,
-             p.name AS product_name, p.image AS product_image, p.price AS unit_price, p.unit, p.availability,
+             p.name AS product_name, p.image AS product_image, p.price AS unit_price, p.unit, p.availability, p.stock_qty,
              b.name AS business_name, b.village AS business_village, b.address AS business_address,
              b.supports_home_delivery, b.supports_self_pickup, b.delivery_charge, b.free_delivery, b.free_delivery_above
       FROM cart_items c
@@ -511,7 +563,8 @@ function createApp(options = {}) {
       productImage: row.product_image || "assets/farming.jpg",
       unitPrice: Number(row.unit_price),
       unit: row.unit || "each",
-      availability: row.availability !== 0,
+      availability: row.availability !== 0 && Number(row.stock_qty ?? 25) > 0,
+      stockQty: row.stock_qty === undefined || row.stock_qty === null ? 25 : Number(row.stock_qty),
       businessName: row.business_name,
       businessVillage: row.business_village || "",
       businessAddress: row.business_address || "",
@@ -550,18 +603,69 @@ function createApp(options = {}) {
       }));
   }
 
+  function serializeProductRequest(row, viewerRole = "", viewerUserId = "") {
+    if (!row) return null;
+    const isPrivileged = ["admin", "seller"].includes(viewerRole) || (viewerUserId && row.user_id === viewerUserId);
+    const biz = row.fulfilled_by_business_id
+      ? db.prepare("SELECT id, name, village FROM businesses WHERE id = ?").get(row.fulfilled_by_business_id)
+      : null;
+    return {
+      id: row.id,
+      userId: row.user_id || "",
+      requesterName: row.requester_name,
+      requesterPhone: isPrivileged
+        ? (row.requester_phone || "")
+        : (row.requester_phone ? `••••${String(row.requester_phone).slice(-4)}` : ""),
+      productName: row.product_name,
+      category: row.category || "Other Local Businesses",
+      village: row.village || "",
+      quantityNeeded: row.quantity_needed || "",
+      notes: row.notes || "",
+      status: row.status || "Open",
+      fulfilledByBusinessId: row.fulfilled_by_business_id || "",
+      fulfilledByBusinessName: biz ? biz.name : "",
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    };
+  }
+
+  function getMarketplaceStats() {
+    const businessesCount = Number(db.prepare("SELECT COUNT(*) AS c FROM businesses WHERE approved = 1").get()?.c || 0);
+    const productsCount = Number(db.prepare("SELECT COUNT(*) AS c FROM products WHERE availability = 1 AND stock_qty > 0").get()?.c || 0);
+    const ordersCount = Number(db.prepare("SELECT COUNT(*) AS c FROM orders WHERE order_type = 'product_order' AND is_demo = 0").get()?.c || 0);
+    const deliveredCount = Number(db.prepare("SELECT COUNT(*) AS c FROM orders WHERE order_type = 'product_order' AND is_demo = 0 AND status IN ('Delivered', 'COD Collected')").get()?.c || 0);
+    const openRequestsCount = Number(db.prepare("SELECT COUNT(*) AS c FROM product_requests WHERE status != 'Closed'").get()?.c || 0);
+    const villagesSet = new Set();
+    db.prepare("SELECT DISTINCT village FROM businesses WHERE approved = 1 AND TRIM(village) != ''").all().forEach(r => villagesSet.add(r.village.trim().toLowerCase()));
+    db.prepare("SELECT DISTINCT village FROM products WHERE TRIM(village) != ''").all().forEach(r => villagesSet.add(r.village.trim().toLowerCase()));
+    return {
+      businessesCount,
+      productsCount,
+      ordersCount,
+      deliveredCount,
+      openRequestsCount,
+      villagesCount: villagesSet.size
+    };
+  }
+
   function getBootstrapData(auth) {
     const businesses = db.prepare("SELECT * FROM businesses ORDER BY sample DESC, created_at ASC").all().map(serializeBusiness);
-    const products = db.prepare("SELECT * FROM products ORDER BY sample DESC, created_at ASC").all().map(serializeProduct);
+    const products = db.prepare("SELECT * FROM products ORDER BY sample DESC, created_at DESC").all().map(serializeProduct);
     const reviews = db.prepare("SELECT * FROM reviews ORDER BY created_at DESC").all().map(r => ({
-      id: r.id, businessId: r.business_id, userId: r.user_id, name: r.name, rating: Number(r.rating), text: r.text, createdAt: r.created_at
+      id: r.id, businessId: r.business_id, productId: r.product_id || "", userId: r.user_id, name: r.name, rating: Number(r.rating), text: r.text, createdAt: r.created_at
     }));
     const deliveryConfig = getDeliveryConfig(db);
+    const stats = getMarketplaceStats();
+    const productRequests = db.prepare("SELECT * FROM product_requests ORDER BY created_at DESC LIMIT 40")
+      .all()
+      .map(r => serializeProductRequest(r, auth ? auth.user.role : "", auth ? auth.user.id : ""));
 
     const payload = {
       businesses,
       products,
       reviews,
+      stats,
+      productRequests,
       deliveryConfig,
       user: auth ? auth.user : null,
       favorites: [],
@@ -650,13 +754,16 @@ function createApp(options = {}) {
 
       let targetPhone = identity;
       if (purpose === "register") {
-        const conflict = db.prepare("SELECT id FROM users WHERE phone = ?").get(targetPhone);
+        const phoneKey = normalizePhoneKey(targetPhone);
+        const existingPhoneUsers = db.prepare("SELECT id, phone FROM users").all();
+        const conflict = existingPhoneUsers.find(u =>
+          String(u.phone || "").trim().toLowerCase() === targetPhone.toLowerCase() ||
+          (phoneKey && normalizePhoneKey(u.phone) === phoneKey)
+        );
         if (conflict) return sendJson(res, 409, { error: "An account already uses that mobile number." });
       } else {
         if (role === "admin") return sendJson(res, 403, { error: "Admin password cannot be reset via OTP." });
-        const userRow = db.prepare(
-          "SELECT phone FROM users WHERE role = ? AND (LOWER(email) = LOWER(?) OR LOWER(phone) = LOWER(?))"
-        ).get(role, identity, identity);
+        const userRow = findUsersByIdentity(db, identity, role)[0];
         if (!userRow) return sendJson(res, 404, { error: `No ${role.replace("_", " ")} account found with those details.` });
         targetPhone = userRow.phone;
       }
@@ -736,7 +843,12 @@ function createApp(options = {}) {
       if (role === "seller" && (!email || !address || !String(body.businessName || "").trim())) {
         return sendJson(res, 400, { error: "Sellers must provide email, shop address, and business name." });
       }
-      const conflict = db.prepare("SELECT id FROM users WHERE phone = ? OR (? != '' AND LOWER(email) = ?)").get(phone, email, email);
+      const regPhoneKey = normalizePhoneKey(phone);
+      const conflict = db.prepare("SELECT id, phone, email FROM users").all().find(u =>
+        String(u.phone || "").trim() === phone ||
+        (regPhoneKey && normalizePhoneKey(u.phone) === regPhoneKey) ||
+        (email && String(u.email || "").trim().toLowerCase() === email)
+      );
       if (conflict) {
         return sendJson(res, 409, { error: "An account already uses that email or mobile number." });
       }
@@ -806,16 +918,10 @@ function createApp(options = {}) {
       if (!password) {
         return sendJson(res, 400, { error: "Please enter your password." });
       }
-      if (identity === "buyer.demo@gramamarket.local" || identity === "customer.demo") {
-        identity = "customer.demo@gramamarket.local";
-      }
-
-      const findMatches = role
-        ? db.prepare("SELECT * FROM users WHERE role = ? AND (LOWER(email) = ? OR LOWER(username) = ? OR LOWER(phone) = ?)").all(role, identity, identity, identity)
-        : db.prepare("SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? OR LOWER(phone) = ?").all(identity, identity, identity);
+      const findMatches = findUsersByIdentity(db, identity, role);
 
       if (!findMatches.length && role) {
-        const otherRoleRow = db.prepare("SELECT role FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? OR LOWER(phone) = ?").get(identity, identity, identity);
+        const otherRoleRow = findUsersByIdentity(db, identity, "")[0];
         if (otherRoleRow) {
           const roleNames = { customer: "Buyer / Customer", seller: "Seller", delivery_partner: "Delivery Partner", admin: "Admin" };
           const label = roleNames[otherRoleRow.role] || otherRoleRow.role;
@@ -869,6 +975,7 @@ function createApp(options = {}) {
       }
       db.prepare("DELETE FROM orders WHERE is_demo = 1").run();
       db.prepare("DELETE FROM cart_items WHERE user_id = 'demo-customer'").run();
+      db.prepare("UPDATE products SET stock_qty = 25, availability = 1 WHERE id = 'p-demo-seller'").run();
       db.prepare("DELETE FROM notifications WHERE user_id IN ('demo-admin', 'demo-seller', 'demo-customer', 'demo-partner', 'demo-partner-2')").run();
       seedSampleOrders(db);
       backfillCodAndItemRecords(db);
@@ -891,9 +998,7 @@ function createApp(options = {}) {
 
       if (role === "admin") return sendJson(res, 403, { error: "Admin password cannot be reset from this form." });
       if (password.length < 8) return sendJson(res, 400, { error: "Password must be at least 8 characters." });
-      const userRow = db.prepare(
-        "SELECT * FROM users WHERE role = ? AND (LOWER(email) = ? OR LOWER(phone) = ?)"
-      ).get(role, identity, identity);
+      const userRow = findUsersByIdentity(db, identity, role)[0];
       if (!userRow) return sendJson(res, 404, { error: `No ${role.replace("_", " ")} account found with those details.` });
 
       if (pathname === "/api/auth/reset-password") {
@@ -1089,6 +1194,78 @@ function createApp(options = {}) {
       return sendJson(res, 200, { business });
     }
 
+    // Categories & Products Query APIs
+    if (pathname === "/api/categories" && method === "GET") {
+      const catCounts = db.prepare(`
+        SELECT p.category AS category, COUNT(*) AS productCount
+        FROM products p
+        LEFT JOIN businesses b ON b.id = p.business_id
+        WHERE p.availability = 1 AND p.stock_qty > 0 AND (b.approved IS NULL OR b.approved = 1)
+        GROUP BY p.category
+      `).all();
+      const bizCounts = db.prepare(`
+        SELECT category, COUNT(*) AS businessCount
+        FROM businesses
+        WHERE approved = 1
+        GROUP BY category
+      `).all();
+      const bizMap = new Map(bizCounts.map(r => [r.category, Number(r.businessCount)]));
+      return sendJson(res, 200, {
+        categories: catCounts.map(r => ({
+          category: r.category,
+          productCount: Number(r.productCount),
+          businessCount: bizMap.get(r.category) || 0
+        }))
+      });
+    }
+
+    if (pathname === "/api/products" && method === "GET") {
+      const cat = String(urlObj.searchParams.get("category") || "all").trim();
+      const village = String(urlObj.searchParams.get("village") || "all").trim();
+      const search = String(urlObj.searchParams.get("search") || "").trim().toLowerCase();
+      const priceRange = String(urlObj.searchParams.get("priceRange") || "all").trim();
+      const sort = String(urlObj.searchParams.get("sort") || "featured").trim();
+      const offset = Math.max(0, Math.floor(Number(urlObj.searchParams.get("offset") || 0)));
+      const limit = Math.max(1, Math.min(200, Math.floor(Number(urlObj.searchParams.get("limit") || 24))));
+
+      const allRows = db.prepare(`
+        SELECT p.*, b.name AS biz_name, b.approved AS biz_approved
+        FROM products p
+        LEFT JOIN businesses b ON b.id = p.business_id
+        WHERE p.availability = 1 AND p.stock_qty > 0 AND (b.approved IS NULL OR b.approved = 1)
+      `).all();
+
+      let filtered = allRows.filter(r => {
+        if (cat !== "all" && r.category !== cat) return false;
+        if (village !== "all" && String(r.village || "").trim().toLowerCase() !== village.toLowerCase()) return false;
+        if (search) {
+          const hay = `${r.name} ${r.category} ${r.village} ${r.description || ""} ${r.biz_name || ""}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        const price = Number(r.price);
+        if (priceRange === "under100" && price >= 100) return false;
+        if (priceRange === "100to500" && (price < 100 || price > 500)) return false;
+        if (priceRange === "500to1500" && (price <= 500 || price > 1500)) return false;
+        if (priceRange === "above1500" && price <= 1500) return false;
+        return true;
+      });
+
+      if (sort === "price-low") filtered.sort((a, b) => Number(a.price) - Number(b.price));
+      else if (sort === "price-high") filtered.sort((a, b) => Number(b.price) - Number(a.price));
+      else if (sort === "deals") filtered.sort((a, b) => Number(b.discount_percent || 0) - Number(a.discount_percent || 0));
+      else if (sort === "recent") filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      else filtered.sort((a, b) => Number(b.is_featured || 0) - Number(a.is_featured || 0) || Number(b.discount_percent || 0) - Number(a.discount_percent || 0));
+
+      const slice = filtered.slice(offset, offset + limit).map(serializeProduct);
+      return sendJson(res, 200, {
+        products: slice,
+        total: filtered.length,
+        offset,
+        limit,
+        hasMore: offset + slice.length < filtered.length
+      });
+    }
+
     // Products
     if (pathname === "/api/products" && method === "POST") {
       if (!auth || auth.user.role !== "seller") return sendJson(res, 403, { error: "Seller account required." });
@@ -1098,14 +1275,24 @@ function createApp(options = {}) {
       const id = createId("p");
       const now = new Date().toISOString();
       const image = storeImageSafely(body.image, uploadDir, biz.image);
+      const prodPrice = Math.max(0.01, Number(body.price || 1));
+      const rawOrig = Number(body.originalPrice || 0);
+      const rawDisc = Math.max(0, Math.min(90, Math.floor(Number(body.discountPercent || 0))));
+      const originalPrice = rawOrig > prodPrice ? rawOrig : (rawDisc > 0 ? Math.round((prodPrice / (1 - rawDisc / 100)) * 100) / 100 : 0);
+      const discountPercent = originalPrice > prodPrice ? Math.round(((originalPrice - prodPrice) / originalPrice) * 100) : rawDisc;
+      const stockQty = body.stockQty === undefined || body.stockQty === "" ? 25 : Math.max(0, Math.floor(Number(body.stockQty)));
+      const offerLabel = String(body.offerLabel || "").trim().slice(0, 60);
+      const isFeatured = body.isFeatured ? 1 : 0;
+      const availability = stockQty > 0 && body.availability !== false ? 1 : 0;
       db.prepare(`
-        INSERT INTO products (id, business_id, name, category, price, unit, village, description, image, availability, sample, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?)
+        INSERT INTO products (id, business_id, name, category, price, original_price, discount_percent, offer_label, is_featured, stock_qty, unit, village, description, image, availability, sample, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
       `).run(
         id, biz.id, String(body.name || "").trim(), String(body.category || biz.category),
-        Math.max(0.01, Number(body.price || 1)), String(body.unit || "each").trim(),
+        prodPrice, originalPrice, discountPercent, offerLabel, isFeatured, stockQty,
+        String(body.unit || "each").trim(),
         String(body.village || biz.village).trim(), String(body.description || "").trim(),
-        image, now
+        image, availability, now
       );
       const product = serializeProduct(db.prepare("SELECT * FROM products WHERE id = ?").get(id));
       broadcastEvent({ type: "catalog_updated", broadcastAll: true });
@@ -1123,13 +1310,22 @@ function createApp(options = {}) {
       }
       const body = await readJsonBody(req);
       const image = body.image ? storeImageSafely(body.image, uploadDir, existing.image) : existing.image;
+      const nextPrice = Math.max(0.01, Number(body.price ?? existing.price));
+      const rawOrig = body.originalPrice !== undefined ? Number(body.originalPrice || 0) : Number(existing.original_price || 0);
+      const rawDisc = body.discountPercent !== undefined ? Math.max(0, Math.min(90, Math.floor(Number(body.discountPercent || 0)))) : Number(existing.discount_percent || 0);
+      const originalPrice = rawOrig > nextPrice ? rawOrig : (rawDisc > 0 ? Math.round((nextPrice / (1 - rawDisc / 100)) * 100) / 100 : 0);
+      const discountPercent = originalPrice > nextPrice ? Math.round(((originalPrice - nextPrice) / originalPrice) * 100) : rawDisc;
+      const stockQty = body.stockQty !== undefined && body.stockQty !== "" ? Math.max(0, Math.floor(Number(body.stockQty))) : Number(existing.stock_qty ?? 25);
+      const offerLabel = body.offerLabel !== undefined ? String(body.offerLabel || "").trim().slice(0, 60) : String(existing.offer_label || "");
+      const isFeatured = body.isFeatured !== undefined ? (body.isFeatured ? 1 : 0) : Number(existing.is_featured || 0);
+      const nextAvailability = stockQty === 0 ? 0 : (body.availability !== undefined ? (body.availability ? 1 : 0) : (existing.stock_qty === 0 && stockQty > 0 ? 1 : existing.availability));
       db.prepare(`
-        UPDATE products SET name = ?, category = ?, price = ?, unit = ?, village = ?, description = ?, image = ?
+        UPDATE products SET name = ?, category = ?, price = ?, original_price = ?, discount_percent = ?, offer_label = ?, is_featured = ?, stock_qty = ?, availability = ?, unit = ?, village = ?, description = ?, image = ?
         WHERE id = ?
       `).run(
         String(body.name || existing.name).trim(),
         String(body.category || existing.category),
-        Math.max(0.01, Number(body.price ?? existing.price)),
+        nextPrice, originalPrice, discountPercent, offerLabel, isFeatured, stockQty, nextAvailability,
         String(body.unit || existing.unit).trim(),
         String(body.village || existing.village).trim(),
         String(body.description ?? existing.description).trim(),
@@ -1196,18 +1392,107 @@ function createApp(options = {}) {
     if (pathname === "/api/reviews" && method === "POST") {
       if (!auth || auth.user.role !== "customer") return sendJson(res, 403, { error: "Customer account required." });
       const body = await readJsonBody(req);
-      const businessId = String(body.businessId || "");
+      const productId = String(body.productId || "").trim();
+      let businessId = String(body.businessId || "").trim();
+      if (productId) {
+        const prod = db.prepare("SELECT * FROM products WHERE id = ?").get(productId);
+        if (!prod) return sendJson(res, 404, { error: "Product not found." });
+        if (!businessId) businessId = prod.business_id;
+      }
       const biz = db.prepare("SELECT id FROM businesses WHERE id = ?").get(businessId);
       if (!biz) return sendJson(res, 404, { error: "Business not found." });
       const rating = Math.min(5, Math.max(1, Number(body.rating || 5)));
       const text = String(body.text || "").trim();
       if (!text) return sendJson(res, 400, { error: "Review text is required." });
-      db.prepare("INSERT INTO reviews (id, business_id, user_id, name, rating, text, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .run(createId("rev"), businessId, auth.user.id, auth.user.name, rating, text, new Date().toISOString());
+      db.prepare("INSERT INTO reviews (id, business_id, product_id, user_id, name, rating, text, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(createId("rev"), businessId, productId, auth.user.id, auth.user.name, rating, text, new Date().toISOString());
       const avg = db.prepare("SELECT AVG(rating) AS avg FROM reviews WHERE business_id = ?").get(businessId).avg || 5;
       db.prepare("UPDATE businesses SET rating = ? WHERE id = ?").run(Math.round(avg * 10) / 10, businessId);
       broadcastEvent({ type: "catalog_updated", broadcastAll: true });
       return sendJson(res, 201, { ok: true });
+    }
+
+    // Request a Product endpoints
+    if (pathname === "/api/product-requests" && method === "GET") {
+      const rows = db.prepare("SELECT * FROM product_requests ORDER BY created_at DESC LIMIT 40").all();
+      return sendJson(res, 200, {
+        productRequests: rows.map(r => serializeProductRequest(r, auth ? auth.user.role : "", auth ? auth.user.id : ""))
+      });
+    }
+
+    if (pathname === "/api/product-requests" && method === "POST") {
+      const body = await readJsonBody(req);
+      const productName = String(body.productName || "").trim();
+      const category = String(body.category || "Other Local Businesses").trim();
+      const village = String(body.village || (auth ? auth.user.village : "") || "").trim();
+      const quantityNeeded = String(body.quantityNeeded || "").trim();
+      const notes = String(body.notes || "").trim();
+      const requesterName = String(body.requesterName || (auth ? auth.user.name : "") || "").trim();
+      const requesterPhone = String(body.requesterPhone || (auth ? auth.user.phone : "") || "").trim();
+      if (!productName || !village || !requesterName) {
+        return sendJson(res, 400, { error: "Product name, village, and your name are required." });
+      }
+      const reqId = createId("preq");
+      const now = new Date().toISOString();
+      db.prepare(`
+        INSERT INTO product_requests (id, user_id, requester_name, requester_phone, product_name, category, village, quantity_needed, notes, status, fulfilled_by_business_id, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Open', '', ?, ?)
+      `).run(reqId, auth ? auth.user.id : "", requesterName, requesterPhone, productName, category, village, quantityNeeded, notes, now, now);
+
+      const notifyIds = notifyAdmins({
+        title: `Product Request: ${productName}`,
+        titleTe: `ఉత్పత్తి అభ్యర్థన: ${productName}`,
+        message: `${requesterName} in ${village} requested "${productName}" (${quantityNeeded || "standard"}).`,
+        messageTe: `${village} లోని ${requesterName} "${productName}" అభ్యర్థించారు.`
+      });
+      const sellersToNotify = db.prepare(`
+        SELECT DISTINCT u.id FROM users u
+        JOIN businesses b ON (b.user_id = u.id OR b.id = u.business_id)
+        WHERE u.role = 'seller' AND (LOWER(b.category) = LOWER(?) OR LOWER(b.village) = LOWER(?))
+      `).all(category, village);
+      for (const s of sellersToNotify) {
+        addNotification(s.id, {
+          title: `Buyer Needs: ${productName}`,
+          titleTe: `కొనుగోలుదారు అవసరం: ${productName}`,
+          message: `A buyer in ${village} requested "${productName}" (${category}).`,
+          messageTe: `${village} లోని కొనుగోలుదారు "${productName}" అడిగారు.`
+        });
+        notifyIds.push(s.id);
+      }
+      broadcastEvent({ type: "catalog_updated", broadcastAll: true });
+      if (notifyIds.length) broadcastEvent({ type: "orders_updated", targetUserIds: [...new Set(notifyIds)] });
+      const created = serializeProductRequest(db.prepare("SELECT * FROM product_requests WHERE id = ?").get(reqId), auth ? auth.user.role : "", auth ? auth.user.id : "");
+      return sendJson(res, 201, { request: created });
+    }
+
+    const reqPatchMatch = pathname.match(/^\/api\/product-requests\/([^/]+)$/);
+    if (reqPatchMatch && method === "PATCH") {
+      if (!auth || !["seller", "admin"].includes(auth.user.role)) {
+        return sendJson(res, 403, { error: "Seller or Admin account required." });
+      }
+      const reqId = decodeURIComponent(reqPatchMatch[1]);
+      const existing = db.prepare("SELECT * FROM product_requests WHERE id = ?").get(reqId);
+      if (!existing) return sendJson(res, 404, { error: "Product request not found." });
+      const body = await readJsonBody(req);
+      const nextStatus = ["Open", "In Progress", "Available Now", "Closed"].includes(body.status) ? body.status : "Available Now";
+      const biz = auth.user.role === "seller"
+        ? db.prepare("SELECT * FROM businesses WHERE user_id = ? OR id = ?").get(auth.user.id, auth.user.businessId || "")
+        : null;
+      const fulfilledBizId = biz ? biz.id : (existing.fulfilled_by_business_id || "");
+      const now = new Date().toISOString();
+      db.prepare("UPDATE product_requests SET status = ?, fulfilled_by_business_id = ?, updated_at = ? WHERE id = ?")
+        .run(nextStatus, fulfilledBizId, now, reqId);
+      if (existing.user_id) {
+        addNotification(existing.user_id, {
+          title: `Product Request Update: ${existing.product_name}`,
+          titleTe: `అభ్యర్థన నవీకరణ: ${existing.product_name}`,
+          message: `${biz ? biz.name : "Grama Market"} marked "${existing.product_name}" as ${nextStatus}.`,
+          messageTe: `${biz ? biz.name : "Grama Market"} "${existing.product_name}" స్థితిని ${nextStatus} గా మార్చింది.`
+        });
+        broadcastEvent({ type: "orders_updated", targetUserIds: [existing.user_id] });
+      }
+      broadcastEvent({ type: "catalog_updated", broadcastAll: true });
+      return sendJson(res, 200, { request: serializeProductRequest(db.prepare("SELECT * FROM product_requests WHERE id = ?").get(reqId), auth.user.role, auth.user.id) });
     }
 
     const reportMatch = pathname.match(/^\/api\/reports\/([^/]+)$/);
@@ -1446,18 +1731,22 @@ function createApp(options = {}) {
       const estimatedDistance = estimateDeliveryDistance(sellerVillage, villageName, deliveryOption);
       const productImage = product.image || business.image || "assets/farming.jpg";
 
+      const rawPay = String(body.paymentMethod || "cod").trim().toLowerCase();
+      if (!["cod", "online"].includes(rawPay)) {
+        return sendJson(res, 400, { error: "Choose either Cash on Delivery (COD) or Online Payment." });
+      }
       const idempotencyKey = String(body.idempotencyKey || "").trim();
       if (idempotencyKey) {
         const existingDup = db.prepare("SELECT * FROM orders WHERE customer_id = ? AND idempotency_key = ?").get(auth.user.id, idempotencyKey);
         if (existingDup) {
-          return sendJson(res, 200, { order: serializeOrder(existingDup, db, auth.user.role), duplicatePrevented: true });
+          return sendJson(res, 200, { order: serializeOrder(existingDup, db, auth.user.role, auth.user.id), duplicatePrevented: true });
         }
       }
 
-      const paymentMethod = body.paymentMethod === "online" ? "online" : "cod";
+      const paymentMethod = rawPay;
       const paymentStatus = paymentMethod === "online" ? "paid" : "pending_cod";
       const paymentRef = paymentMethod === "online"
-        ? String(body.paymentRef || `PAY-${Date.now().toString().slice(-6)}`).trim()
+        ? (String(body.paymentRef || "").trim().slice(0, 120) || "UPI / Online Payment")
         : "";
       const deliveryOtp = String(crypto.randomInt(1000, 9999));
       let customerLat = Number.isFinite(Number(body.customerLat)) && body.customerLat !== null && body.customerLat !== "" ? Number(body.customerLat) : null;
@@ -1497,6 +1786,15 @@ function createApp(options = {}) {
             return sendJson(res, 200, { order: serializeOrder(dupCheck, db, auth.user.role), duplicatePrevented: true });
           }
         }
+        const liveProd = db.prepare("SELECT stock_qty, availability FROM products WHERE id = ?").get(productId);
+        const availStock = liveProd && liveProd.stock_qty !== undefined && liveProd.stock_qty !== null ? Number(liveProd.stock_qty) : 25;
+        if (!liveProd || liveProd.availability === 0 || availStock < quantity) {
+          db.exec("ROLLBACK;");
+          return sendJson(res, 400, { error: `Only ${Math.max(0, availStock)} ${product.unit || "units"} remaining in stock.` });
+        }
+        const nextStock = Math.max(0, availStock - quantity);
+        db.prepare("UPDATE products SET stock_qty = ?, availability = CASE WHEN ? <= 0 THEN 0 ELSE availability END WHERE id = ?")
+          .run(nextStock, nextStock, productId);
         db.prepare(`
           INSERT INTO orders (
             id, order_number, order_type, customer_id, business_id, product_id, product_name,
@@ -1546,6 +1844,7 @@ function createApp(options = {}) {
       targets.push(...adminIds);
 
       broadcastEvent({ type: "orders_updated", orderId, targetUserIds: [...new Set(targets)] });
+      broadcastEvent({ type: "catalog_updated", broadcastAll: true });
       return sendJson(res, 201, { order: serializeOrder(db.prepare("SELECT * FROM orders WHERE id = ?").get(orderId), db, auth.user.role) });
     }
 
@@ -1559,22 +1858,26 @@ function createApp(options = {}) {
       }
 
       const body = await readJsonBody(req);
+      const rawCartPay = String(body.paymentMethod || "cod").trim().toLowerCase();
+      if (!["cod", "online"].includes(rawCartPay)) {
+        return sendJson(res, 400, { error: "Choose either Cash on Delivery (COD) or Online Payment." });
+      }
       const idempotencyKey = String(body.idempotencyKey || "").trim();
       if (idempotencyKey) {
         const existingDupOrders = db.prepare("SELECT * FROM orders WHERE customer_id = ? AND idempotency_key = ? ORDER BY created_at ASC").all(auth.user.id, idempotencyKey);
         if (existingDupOrders.length) {
           return sendJson(res, 200, {
-            orders: existingDupOrders.map(row => serializeOrder(row, db, auth.user.role)),
+            orders: existingDupOrders.map(row => serializeOrder(row, db, auth.user.role, auth.user.id)),
             cartItems: getScopedCart(auth.user.id),
             duplicatePrevented: true
           });
         }
       }
       const deliveryOption = body.deliveryOption === "self_pickup" ? "self_pickup" : "home_delivery";
-      const paymentMethod = body.paymentMethod === "online" ? "online" : "cod";
+      const paymentMethod = rawCartPay;
       const paymentStatus = paymentMethod === "online" ? "paid" : "pending_cod";
       const paymentRef = paymentMethod === "online"
-        ? String(body.paymentRef || `PAY-${Date.now().toString().slice(-6)}`).trim()
+        ? (String(body.paymentRef || "").trim().slice(0, 120) || "UPI / Online Payment")
         : "";
       const customerName = String(body.customerName || auth.user.name).trim();
       const customerPhone = String(body.customerPhone || auth.user.phone).trim();
@@ -1645,7 +1948,7 @@ function createApp(options = {}) {
 
           const history = [{
             status: "Order Placed",
-            note: `Cart order (${items.length} item${items.length > 1 ? "s" : ""}) · ${effectiveOption === "home_delivery" ? "Home Delivery" : "Self Pickup"} · Cash on Delivery (₹${totalPrice}).`,
+            note: `Cart order (${items.length} item${items.length > 1 ? "s" : ""}) · ${effectiveOption === "home_delivery" ? "Home Delivery" : "Self Pickup"} · ${paymentMethod === "online" ? `Online Paid (${paymentRef}) (₹${totalPrice})` : `Cash on Delivery (₹${totalPrice})`}.`,
             actorRole: "customer",
             actorName: customerName,
             timestamp: now
@@ -1695,6 +1998,18 @@ function createApp(options = {}) {
           notifyTargets.push(...adminIds);
         }
 
+        for (const it of cartRows) {
+          const live = db.prepare("SELECT stock_qty, availability, name FROM products WHERE id = ?").get(it.productId);
+          const avail = live && live.stock_qty !== undefined && live.stock_qty !== null ? Number(live.stock_qty) : 25;
+          if (!live || live.availability === 0 || avail < it.quantity) {
+            db.exec("ROLLBACK;");
+            return sendJson(res, 400, { error: `${it.productName}: only ${Math.max(0, avail)} left in stock.` });
+          }
+          const nextStock = Math.max(0, avail - it.quantity);
+          db.prepare("UPDATE products SET stock_qty = ?, availability = CASE WHEN ? <= 0 THEN 0 ELSE availability END WHERE id = ?")
+            .run(nextStock, nextStock, it.productId);
+        }
+
         db.prepare("DELETE FROM cart_items WHERE user_id = ?").run(auth.user.id);
         db.exec("COMMIT;");
       } catch (err) {
@@ -1704,7 +2019,53 @@ function createApp(options = {}) {
 
       const createdOrders = createdOrderIds.map(id => serializeOrder(db.prepare("SELECT * FROM orders WHERE id = ?").get(id), db, auth.user.role));
       broadcastEvent({ type: "orders_updated", targetUserIds: [...new Set(notifyTargets)] });
+      broadcastEvent({ type: "catalog_updated", broadcastAll: true });
       return sendJson(res, 201, { orders: createdOrders, cartItems: [] });
+    }
+
+    const reorderMatch = pathname.match(/^\/api\/orders\/([^/]+)\/reorder$/);
+    if (reorderMatch && method === "POST") {
+      if (!auth || auth.user.role !== "customer") {
+        return sendJson(res, 403, { error: "Customer account required to reorder." });
+      }
+      const orderId = decodeURIComponent(reorderMatch[1]);
+      const order = db.prepare("SELECT * FROM orders WHERE id = ? AND customer_id = ?").get(orderId, auth.user.id);
+      if (!order) return sendJson(res, 404, { error: "Previous order not found." });
+      const itemsRows = db.prepare("SELECT * FROM order_items WHERE order_id = ?").all(orderId);
+      const rawItems = itemsRows.length
+        ? itemsRows.map(i => ({ productId: i.product_id, quantity: Number(i.quantity || 1) }))
+        : safeJsonParse(order.items_json, []);
+      if (!rawItems.length && order.product_id) {
+        rawItems.push({ productId: order.product_id, quantity: Number(order.quantity || 1) });
+      }
+
+      let addedCount = 0;
+      const skipped = [];
+      const now = new Date().toISOString();
+      for (const it of rawItems) {
+        const pid = String(it.productId || "").trim();
+        const prod = pid ? db.prepare("SELECT * FROM products WHERE id = ?").get(pid) : null;
+        if (!prod || prod.availability === 0 || Number(prod.stock_qty ?? 25) <= 0) {
+          skipped.push(it.productName || pid || "Unavailable item");
+          continue;
+        }
+        const reqQty = Math.max(1, Math.min(Number(prod.stock_qty ?? 25), Math.floor(Number(it.quantity || 1))));
+        const existingCart = db.prepare("SELECT * FROM cart_items WHERE user_id = ? AND product_id = ?").get(auth.user.id, prod.id);
+        if (existingCart) {
+          const nextQty = Math.min(Number(prod.stock_qty ?? 25), Number(existingCart.quantity) + reqQty);
+          db.prepare("UPDATE cart_items SET quantity = ?, updated_at = ? WHERE id = ?").run(nextQty, now, existingCart.id);
+        } else {
+          db.prepare(`
+            INSERT INTO cart_items (id, user_id, product_id, business_id, quantity, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+          `).run(createId("cart"), auth.user.id, prod.id, prod.business_id, reqQty, now, now);
+        }
+        addedCount += 1;
+      }
+      if (addedCount === 0) {
+        return sendJson(res, 400, { error: "None of the items from this order are currently in stock." });
+      }
+      return sendJson(res, 200, { cartItems: getScopedCart(auth.user.id), addedCount, skipped });
     }
 
     const sellerOrderMatch = pathname.match(/^\/api\/orders\/([^/]+)\/seller-action$/);
@@ -1946,6 +2307,7 @@ function createApp(options = {}) {
       const targets = [order.customer_id, auth.user.id, ...adminIds, ...extraNotifyTargets];
       if (order.delivery_partner_id) targets.push(order.delivery_partner_id);
       broadcastEvent({ type: "orders_updated", orderId, targetUserIds: [...new Set(targets)] });
+      broadcastEvent({ type: "catalog_updated", broadcastAll: true });
       return sendJson(res, 200, { order: serializeOrder(db.prepare("SELECT * FROM orders WHERE id = ?").get(orderId), db, auth.user.role) });
     }
 
@@ -2086,18 +2448,11 @@ function createApp(options = {}) {
 
           if (normalizedStatus === "Delivered" || normalizedStatus === "COD Collected") {
             const suppliedOtp = String(body.deliveryOtp || "").trim();
-            if (order.delivery_option === "home_delivery") {
+            if (suppliedOtp) {
               const expectedOtp = String(order.delivery_otp || "").trim();
-              if (!expectedOtp || !suppliedOtp || suppliedOtp !== expectedOtp) {
+              if (!expectedOtp || suppliedOtp !== expectedOtp) {
                 db.exec("ROLLBACK;");
-                return sendJson(res, 400, { error: "Customer 4-digit Delivery OTP is required to verify and complete delivery." });
-              }
-              otpVerified = 1;
-            } else if (suppliedOtp) {
-              const expectedOtp = String(order.delivery_otp || "").trim();
-              if (expectedOtp && suppliedOtp !== expectedOtp) {
-                db.exec("ROLLBACK;");
-                return sendJson(res, 400, { error: "Invalid Customer Delivery OTP." });
+                return sendJson(res, 400, { error: "Invalid Customer Delivery OTP. Enter the 4-digit OTP or leave blank to confirm COD cash collection." });
               }
               otpVerified = 1;
             }
@@ -2182,16 +2537,26 @@ function createApp(options = {}) {
 
           notifyCustomer = true;
           notifySeller = true;
+          const isOnlinePaid = order.payment_method === "online";
           if (normalizedStatus === "Picked Up") {
             notifyTitle = `Order Picked Up (${order.order_number})`;
             notifyTitleTe = `ఆర్డర్ పికప్ చేయబడింది (${order.order_number})`;
-            notifyMsg = `${auth.user.name} picked up your ${order.product_name}. Keep ₹${order.total_price} ready for COD.`;
+            notifyMsg = isOnlinePaid
+              ? `${auth.user.name} picked up your ${order.product_name}. Paid online (${order.payment_ref || "Online"}).`
+              : `${auth.user.name} picked up your ${order.product_name}. Keep ₹${order.total_price} ready for COD.`;
             notifyMsgTe = `${auth.user.name} మీ ${order.product_name} ను పికప్ చేశారు.`;
           } else if (["Shipped / On the Way", "On the Way", "Out for Delivery", "Arriving Soon"].includes(normalizedStatus)) {
             notifyTitle = `${normalizedStatus} (${order.order_number})`;
             notifyTitleTe = `${normalizedStatus} (${order.order_number})`;
-            notifyMsg = `Your order ${order.order_number} is ${normalizedStatus}. Cash on Delivery: ₹${order.total_price}.`;
+            notifyMsg = isOnlinePaid
+              ? `Your order ${order.order_number} is ${normalizedStatus}. Paid online.`
+              : `Your order ${order.order_number} is ${normalizedStatus}. Cash on Delivery: ₹${order.total_price}.`;
             notifyMsgTe = `మీ ఆర్డర్ ${order.order_number} స్థితి: ${normalizedStatus}.`;
+          } else if (finalOrderStatus === "Delivered") {
+            notifyTitle = `Order Delivered (${order.order_number})`;
+            notifyTitleTe = `ఆర్డర్ డెలివరీ పూర్తయింది (${order.order_number})`;
+            notifyMsg = `Your order ${order.order_number} (${order.product_name}) was delivered! Paid online (${order.payment_ref || "Online"}).`;
+            notifyMsgTe = `మీ ఆర్డర్ ${order.order_number} డెలివరీ పూర్తయింది!`;
           } else if (finalOrderStatus === "COD Collected") {
             notifyTitle = `Delivered & COD Collected (${order.order_number})`;
             notifyTitleTe = `డెలివరీ & COD వసూలు పూర్తయింది (${order.order_number})`;
@@ -2233,7 +2598,8 @@ function createApp(options = {}) {
       const targets = [updatedOrderRow.customer_id, auth.user.id, ...adminIds];
       if (sellerUserId) targets.push(sellerUserId);
       broadcastEvent({ type: "orders_updated", orderId, targetUserIds: [...new Set(targets)] });
-      return sendJson(res, 200, { order: serializeOrder(updatedOrderRow, db, auth.user.role) });
+      broadcastEvent({ type: "catalog_updated", broadcastAll: true });
+      return sendJson(res, 200, { order: serializeOrder(updatedOrderRow, db, auth.user.role, auth.user.id) });
     }
 
     // Real-time GPS Location Update (assigned delivery partner only)
@@ -2477,6 +2843,7 @@ function createApp(options = {}) {
       if (nextPartnerId) targets.push(nextPartnerId);
       if (sellerUserId) targets.push(sellerUserId);
       broadcastEvent({ type: "orders_updated", orderId, targetUserIds: [...new Set(targets)] });
+      broadcastEvent({ type: "catalog_updated", broadcastAll: true });
       return sendJson(res, 200, { order: serializeOrder(db.prepare("SELECT * FROM orders WHERE id = ?").get(orderId), db, auth.user.role) });
     }
 
@@ -2575,7 +2942,11 @@ function createApp(options = {}) {
         return;
       }
       const ext = path.extname(fullPath).toLowerCase();
-      res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+      const headers = { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" };
+      if ([".html", ".js", ".css"].includes(ext)) {
+        headers["Cache-Control"] = "no-store, must-revalidate";
+      }
+      res.writeHead(200, headers);
       fs.createReadStream(fullPath).pipe(res);
     });
   }

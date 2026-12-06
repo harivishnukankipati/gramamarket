@@ -169,14 +169,28 @@ describe("Grama Connect Automatic Seller-Delivery Partner Sync", () => {
     const updQty = await api(`/api/cart/${itemToUpdate.id}`, { method: "PATCH", token: buyerToken, body: { quantity: 3 } });
     assert.equal(updQty.data.cartItems.find(i => i.productId === "p-201").quantity, 3);
 
-    // 6. Cart: add, update quantity, checkout with Online Payment
+    // 6. Cart: reject unsupported payment methods, preserve COD checkout & order_items + cod_payments
+    const cartInvalidPayRejected = await api("/api/orders/from-cart", {
+      method: "POST",
+      token: buyerToken,
+      body: {
+        deliveryOption: "home_delivery",
+        paymentMethod: "crypto",
+        customerName: "Sita Devi",
+        customerPhone: "9123456780",
+        villageName: "Kothapalli",
+        deliveryAddress: "Main Road, House 8",
+        landmark: "Near School"
+      }
+    });
+    assert.equal(cartInvalidPayRejected.status, 400);
+
     const cartOrder = await api("/api/orders/from-cart", {
       method: "POST",
       token: buyerToken,
       body: {
         deliveryOption: "home_delivery",
-        paymentMethod: "online",
-        paymentRef: "sita@upi",
+        paymentMethod: "cod",
         idempotencyKey: "cart-idem-sita-1",
         customerName: "Sita Devi",
         customerPhone: "9123456780",
@@ -187,9 +201,9 @@ describe("Grama Connect Automatic Seller-Delivery Partner Sync", () => {
     });
     assert.equal(cartOrder.status, 201);
     assert.equal(cartOrder.data.orders.length, 1);
-    assert.equal(cartOrder.data.orders[0].paymentMethod, "online");
-    assert.equal(cartOrder.data.orders[0].paymentStatus, "paid");
-    assert.equal(cartOrder.data.orders[0].paymentRef, "sita@upi");
+    assert.equal(cartOrder.data.orders[0].paymentMethod, "cod");
+    assert.equal(cartOrder.data.orders[0].paymentStatus, "pending_cod");
+    assert.equal(cartOrder.data.orders[0].codPayment.collectionStatus, "pending");
     assert.equal(cartOrder.data.orders[0].items.length, 2);
     assert.equal(cartOrder.data.cartItems.length, 0);
 
@@ -330,7 +344,7 @@ describe("Grama Connect Automatic Seller-Delivery Partner Sync", () => {
     assert.equal(confirmRes.data.order.status, "Seller Confirmed");
     assert.equal(confirmRes.data.order.deliveryRequest.requestStatus, "open");
 
-    // Delivery partners see ONLY orders assigned to them (unassigned open orders stay hidden)
+    // Available Delivery Partners see open request with masked customer PII before claim
     const demoPartner2Login = await api("/api/auth/login", {
       method: "POST",
       body: { role: "delivery_partner", identity: "suresh.demo", password: "PartnerDemo123" }
@@ -338,8 +352,11 @@ describe("Grama Connect Automatic Seller-Delivery Partner Sync", () => {
     const demoPartner2Token = demoPartner2Login.data.token;
     const partnerBeforeAssign1 = await api("/api/orders", { token: partnerToken });
     const partnerBeforeAssign2 = await api("/api/orders", { token: demoPartner2Token });
-    assert.ok(!partnerBeforeAssign1.data.orders.some(o => o.id === order.id));
-    assert.ok(!partnerBeforeAssign2.data.orders.some(o => o.id === order.id));
+    const openView1 = partnerBeforeAssign1.data.orders.find(o => o.id === order.id);
+    assert.ok(openView1);
+    assert.equal(openView1.customerName, "Verified Buyer");
+    assert.ok(openView1.customerPhone.startsWith("••••"));
+    assert.ok(partnerBeforeAssign2.data.orders.some(o => o.id === order.id));
 
     // GPS sharing is rejected before assignment & acceptance (403)
     const gpsBeforeAccept = await api(`/api/orders/${order.id}/location`, {
@@ -485,14 +502,7 @@ describe("Grama Connect Automatic Seller-Delivery Partner Sync", () => {
     });
     assert.equal(outRes.data.order.status, "Out for Delivery");
 
-    // Reject Delivered without OTP OR with wrong Customer OTP
-    const delivNoOtp = await api(`/api/orders/${order.id}/partner-action`, {
-      method: "PATCH",
-      token: partnerToken,
-      body: { action: "update_status", status: "Delivered" }
-    });
-    assert.equal(delivNoOtp.status, 400);
-
+    // Reject Delivered if wrong Customer OTP is supplied; accept valid OTP or direct COD confirmation
     const delivWrongOtp = await api(`/api/orders/${order.id}/partner-action`, {
       method: "PATCH",
       token: partnerToken,
@@ -682,6 +692,301 @@ describe("Grama Connect Automatic Seller-Delivery Partner Sync", () => {
     for (const k of uniqueKeys) {
       assert.ok(Object.hasOwn(en, k), `Missing EN key: ${k}`);
       assert.ok(Object.hasOwn(te, k), `Missing TE key: ${k}`);
+    }
+  });
+
+  it("supports product deals, stock deduction, product reviews, product requests, stats & one-click reorder", async () => {
+    const sellerDemo = await api("/api/auth/demo", { method: "POST", body: { role: "seller" } });
+    const buyerDemo = await api("/api/auth/demo", { method: "POST", body: { role: "customer" } });
+    assert.equal(sellerDemo.status, 200);
+    assert.equal(buyerDemo.status, 200);
+
+    // Real DB marketplace stats in bootstrap
+    const initBoot = await api("/api/bootstrap");
+    assert.equal(initBoot.status, 200);
+    assert.ok(initBoot.data.stats.businessesCount >= 1);
+    assert.ok(initBoot.data.stats.productsCount >= 1);
+    assert.ok(initBoot.data.stats.villagesCount >= 1);
+
+    // Seller creates a featured deal product with stock = 4
+    const createdProd = await api("/api/products", {
+      method: "POST",
+      token: sellerDemo.data.token,
+      body: {
+        name: "Village Cow Ghee",
+        category: "Dairy Businesses",
+        price: 420,
+        originalPrice: 525,
+        stockQty: 4,
+        offerLabel: "Festival Offer",
+        isFeatured: true,
+        unit: "500 ml",
+        village: "Sample Village",
+        description: "Pure village bilona ghee"
+      }
+    });
+    assert.equal(createdProd.status, 201);
+    assert.equal(createdProd.data.product.discountPercent, 20);
+    assert.equal(createdProd.data.product.stockQty, 4);
+    assert.equal(createdProd.data.product.isFeatured, true);
+
+    // Buyer places COD order for 2 units -> stock deducts to 2; ordering 3 fails with 400
+    const orderOk = await api("/api/orders", {
+      method: "POST",
+      token: buyerDemo.data.token,
+      body: {
+        businessId: createdProd.data.product.businessId,
+        productId: createdProd.data.product.id,
+        quantity: 2,
+        paymentMethod: "cod",
+        deliveryOption: "home_delivery",
+        villageName: "Sample Village",
+        deliveryAddress: "12 Temple Road",
+        landmark: "Near School",
+        customerPhone: "9876543210"
+      }
+    });
+    assert.equal(orderOk.status, 201);
+
+    const overStock = await api("/api/orders", {
+      method: "POST",
+      token: buyerDemo.data.token,
+      body: {
+        businessId: createdProd.data.product.businessId,
+        productId: createdProd.data.product.id,
+        quantity: 3,
+        paymentMethod: "cod",
+        deliveryOption: "home_delivery",
+        villageName: "Sample Village",
+        deliveryAddress: "12 Temple Road",
+        landmark: "Near School",
+        customerPhone: "9876543210"
+      }
+    });
+    assert.equal(overStock.status, 400);
+
+    // Product-specific review
+    const revRes = await api("/api/reviews", {
+      method: "POST",
+      token: buyerDemo.data.token,
+      body: {
+        businessId: createdProd.data.product.businessId,
+        productId: createdProd.data.product.id,
+        rating: 5,
+        text: "Aromatic pure cow ghee!"
+      }
+    });
+    assert.equal(revRes.status, 201);
+
+    // Buyer one-click Reorder adds item back into cart
+    const reorderRes = await api(`/api/orders/${orderOk.data.order.id}/reorder`, {
+      method: "POST",
+      token: buyerDemo.data.token
+    });
+    assert.equal(reorderRes.status, 200);
+    assert.ok(reorderRes.data.cartItems.some(c => c.productId === createdProd.data.product.id));
+
+    // Request a Product -> Seller marks Available Now
+    const reqCreate = await api("/api/product-requests", {
+      method: "POST",
+      token: buyerDemo.data.token,
+      body: {
+        productName: "Organic Turmeric Powder",
+        category: "Vegetables & Fruits",
+        village: "Sample Village",
+        quantityNeeded: "1 kg",
+        notes: "Fresh harvest"
+      }
+    });
+    assert.equal(reqCreate.status, 201);
+    assert.equal(reqCreate.data.request.status, "Open");
+
+    const reqPatch = await api(`/api/product-requests/${reqCreate.data.request.id}`, {
+      method: "PATCH",
+      token: sellerDemo.data.token,
+      body: { status: "Available Now" }
+    });
+    assert.equal(reqPatch.status, 200);
+    assert.equal(reqPatch.data.request.status, "Available Now");
+  });
+
+  it("serves expanded 25-category catalog with unique product images and GET /api/categories + /api/products filtering", async () => {
+    const expectedCategories = [
+      "Vegetables & Fruits",
+      "Clothing",
+      "Grocery",
+      "Dairy Businesses",
+      "Bakeries",
+      "Medical Stores",
+      "Furniture Shops",
+      "Electronics",
+      "Agriculture",
+      "Handicrafts",
+      "Home & Kitchen",
+      "Beauty & Personal Care",
+      "Stationery & Books",
+      "Mobile Accessories",
+      "Sports & Fitness",
+      "Footwear",
+      "Bags & Luggage",
+      "Pet Care",
+      "Hardware Shops",
+      "Fashion Accessories",
+      "Organic Products",
+      "Snacks & Beverages",
+      "Home Decor",
+      "Electrical Products",
+      "Local Village Special Products"
+    ];
+
+    const catRes = await api("/api/categories");
+    assert.equal(catRes.status, 200);
+    const catMap = new Map(catRes.data.categories.map(c => [c.category, c.productCount]));
+    for (const catName of expectedCategories) {
+      assert.ok((catMap.get(catName) || 0) >= 15, `Expected >= 15 products in "${catName}", got ${catMap.get(catName) || 0}`);
+    }
+
+    const seededRows = db.prepare("SELECT id, name, category, image FROM products WHERE id LIKE 'p-exp-%' OR (id LIKE 'p-%' AND length(id) <= 6)").all();
+    assert.ok(seededRows.length >= 408, `Expected >= 408 seeded products, got ${seededRows.length}`);
+
+    const seenImages = new Set();
+    for (const row of seededRows) {
+      assert.ok(row.image && row.image.trim().length > 0, `Missing image for ${row.id}`);
+      assert.equal(seenImages.has(row.image), false, `Duplicate product image detected for ${row.id} (${row.name}): ${row.image}`);
+      seenImages.add(row.image);
+      if (row.image.startsWith("assets/catalog/")) {
+        const diskPath = path.join(__dirname, "..", row.image);
+        assert.ok(fs.existsSync(diskPath) && fs.statSync(diskPath).size > 4096, `Catalog asset invalid/missing: ${diskPath}`);
+      }
+    }
+
+    const page1 = await api("/api/products?category=Vegetables%20%26%20Fruits&limit=9&offset=0");
+    assert.equal(page1.status, 200);
+    assert.equal(page1.data.products.length, 9);
+    assert.ok(page1.data.total >= 22);
+    assert.equal(page1.data.hasMore, true);
+
+    const searchRes = await api("/api/products?search=Mango&limit=20");
+    assert.equal(searchRes.status, 200);
+    assert.ok(searchRes.data.products.some(p => p.name.includes("Mango")));
+  });
+
+  it("matches phone numbers across +91, leading 0, and spacing formats during login & password reset", async () => {
+    const reg = await api("/api/auth/register", {
+      method: "POST",
+      body: {
+        role: "seller",
+        name: "Ramesh Village Shop",
+        phone: "+917981280399",
+        email: "ramesh.shop@grama.test",
+        village: "Kothapalli",
+        district: "East Godavari",
+        address: "Main Bazaar",
+        businessName: "Ramesh Kirana",
+        businessCategory: "Grocery",
+        password: "SellerPass123"
+      }
+    });
+    assert.equal(reg.status, 201);
+
+    for (const variant of ["7981280399", "07981280399", "+91 79812 80399", "917981280399"]) {
+      const loginTry = await api("/api/auth/login", {
+        method: "POST",
+        body: { role: "seller", identity: variant, password: "SellerPass123" }
+      });
+      assert.equal(loginTry.status, 200, `Expected login 200 for phone variant "${variant}"`);
+      assert.equal(loginTry.data.user.email, "ramesh.shop@grama.test");
+    }
+
+    const dupPhoneTry = await api("/api/auth/send-otp", {
+      method: "POST",
+      body: { phone: "7981280399", purpose: "register", role: "customer" }
+    });
+    assert.equal(dupPhoneTry.status, 409);
+
+    const otpReset = await api("/api/auth/send-otp", {
+      method: "POST",
+      body: { phone: "7981280399", purpose: "reset", role: "seller" }
+    });
+    assert.equal(otpReset.status, 200);
+    assert.equal(otpReset.data.phone, "+917981280399");
+
+    const loginByName = await api("/api/auth/login", {
+      method: "POST",
+      body: { role: "seller", identity: "Ramesh Village Shop", password: "SellerPass123" }
+    });
+    assert.equal(loginByName.status, 200);
+    assert.equal(loginByName.data.user.email, "ramesh.shop@grama.test");
+  });
+
+  it("supports Online Payment orders (Google Pay, PhonePe, Paytm, PayPal) alongside COD", async () => {
+    const buyerDemo = await api("/api/auth/demo", { method: "POST", body: { role: "customer" } });
+    assert.equal(buyerDemo.status, 200);
+
+    const onlineDirect = await api("/api/orders", {
+      method: "POST",
+      token: buyerDemo.data.token,
+      body: {
+        orderType: "product_order",
+        businessId: "b-demo-seller",
+        productId: "p-demo-seller",
+        deliveryOption: "home_delivery",
+        quantity: 1,
+        paymentMethod: "online",
+        paymentRef: "Google Pay · buyer@okaxis",
+        customerName: "Demo Customer",
+        customerPhone: "9876543210",
+        villageName: "Sample Village",
+        deliveryAddress: "House 4, Temple Street",
+        landmark: "Near Panchayat"
+      }
+    });
+    assert.equal(onlineDirect.status, 201);
+    assert.equal(onlineDirect.data.order.paymentMethod, "online");
+    assert.equal(onlineDirect.data.order.paymentStatus, "paid");
+    assert.equal(onlineDirect.data.order.paymentRef, "Google Pay · buyer@okaxis");
+
+    await api("/api/cart", {
+      method: "POST",
+      token: buyerDemo.data.token,
+      body: { productId: "p-demo-seller", quantity: 1 }
+    });
+    const onlineCart = await api("/api/orders/from-cart", {
+      method: "POST",
+      token: buyerDemo.data.token,
+      body: {
+        deliveryOption: "home_delivery",
+        paymentMethod: "online",
+        paymentRef: "PhonePe · 9876543210@ybl",
+        customerName: "Demo Customer",
+        customerPhone: "9876543210",
+        villageName: "Sample Village",
+        deliveryAddress: "House 4, Temple Street",
+        landmark: "Near Panchayat"
+      }
+    });
+    assert.equal(onlineCart.status, 201);
+    assert.equal(onlineCart.data.orders[0].paymentMethod, "online");
+    assert.equal(onlineCart.data.orders[0].paymentStatus, "paid");
+    assert.equal(onlineCart.data.orders[0].paymentRef, "PhonePe · 9876543210@ybl");
+  });
+
+  it("supports simple sample logins (buyer, seller, partner/delivery, admin) with password 12345678", async () => {
+    const sampleMatrix = [
+      { role: "customer", identity: "buyer" },
+      { role: "seller", identity: "seller" },
+      { role: "delivery_partner", identity: "partner" },
+      { role: "delivery_partner", identity: "delivery" },
+      { role: "admin", identity: "admin" }
+    ];
+    for (const s of sampleMatrix) {
+      const res = await api("/api/auth/login", {
+        method: "POST",
+        body: { role: s.role, identity: s.identity, password: "12345678" }
+      });
+      assert.equal(res.status, 200, `Expected 200 for sample login ${s.role}/${s.identity}`);
+      assert.equal(res.data.user.role, s.role);
+      assert.equal(res.data.user.isDemo, false);
     }
   });
 });

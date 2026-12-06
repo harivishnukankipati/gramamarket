@@ -356,6 +356,22 @@ function initDatabase(dbPath) {
       reported_by TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS product_requests (
+      id TEXT PRIMARY KEY,
+      user_id TEXT DEFAULT '',
+      requester_name TEXT NOT NULL,
+      requester_phone TEXT DEFAULT '',
+      product_name TEXT NOT NULL,
+      category TEXT DEFAULT 'Other Local Businesses',
+      village TEXT DEFAULT '',
+      quantity_needed TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Open',
+      fulfilled_by_business_id TEXT DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   // Safe migrations for existing DB files
@@ -393,9 +409,74 @@ function initDatabase(dbPath) {
   ensureColumn(db, "orders", "declined_partner_ids_json", "TEXT DEFAULT '[]'");
   ensureColumn(db, "users", "username", "TEXT DEFAULT ''");
   ensureColumn(db, "users", "is_demo", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn(db, "products", "stock_qty", "INTEGER NOT NULL DEFAULT 25");
+  ensureColumn(db, "products", "original_price", "REAL DEFAULT 0");
+  ensureColumn(db, "products", "discount_percent", "INTEGER DEFAULT 0");
+  ensureColumn(db, "products", "offer_label", "TEXT DEFAULT ''");
+  ensureColumn(db, "products", "is_featured", "INTEGER DEFAULT 0");
+  ensureColumn(db, "reviews", "product_id", "TEXT DEFAULT ''");
 
   seedInitialData(db);
   return db;
+}
+
+function seedExpandedCatalog(db, now) {
+  const catalogPath = path.join(__dirname, "data_catalog.json");
+  if (!fs.existsSync(catalogPath)) return;
+  let catalog;
+  try {
+    catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+  } catch {
+    return;
+  }
+
+  const insertBiz = db.prepare(`
+    INSERT OR IGNORE INTO businesses (
+      id, user_id, name, category, owner, seller_photo, image, gallery_json,
+      description, phone, whatsapp, email, village, mandal, district, address, maps_url,
+      opening_time, closing_time, experience, services_json, rating, approved, sample,
+      supports_home_delivery, supports_self_pickup, delivery_charge, free_delivery, free_delivery_above, created_at
+    ) VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, '', '08:00', '20:30', 'Verified local merchant', '[]', ?, 1, 1, 1, 1, ?, 0, ?, ?)
+  `);
+
+  const insertProd = db.prepare(`
+    INSERT OR IGNORE INTO products (
+      id, business_id, name, category, price, original_price, discount_percent, offer_label,
+      is_featured, stock_qty, unit, village, description, image, availability, sample, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)
+  `);
+
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    for (const b of (catalog.businesses || [])) {
+      insertBiz.run(
+        b.id, b.name, b.category, b.owner || b.name, b.image || "", b.image || "",
+        JSON.stringify([b.image || ""]), b.description || "", b.phone || "9876500000", b.phone || "9876500000",
+        b.village || "", b.mandal || b.village || "", b.district || "", b.address || "",
+        Number(b.rating || 4.8), Number(b.deliveryCharge ?? 25), Number(b.freeDeliveryAbove ?? 500), now
+      );
+    }
+
+    for (const p of (catalog.products || [])) {
+      insertProd.run(
+        p.id, p.businessId, p.name, p.category, Number(p.price),
+        Number(p.originalPrice || 0), Number(p.discountPercent || 0), p.offerLabel || "",
+        p.isFeatured ? 1 : 0, Number(p.stockQty ?? 25), p.unit || "each",
+        p.village || "", p.description || "", p.image || "", now
+      );
+    }
+
+    if (fs.existsSync(path.join(__dirname, "assets", "catalog", "starter-p207.jpg"))) {
+      db.prepare("UPDATE products SET image = 'assets/catalog/starter-p207.jpg' WHERE id = 'p-207' AND image LIKE 'https://images.unsplash.com/photo-1542838132%'").run();
+    }
+    if (fs.existsSync(path.join(__dirname, "assets", "catalog", "starter-p208.jpg"))) {
+      db.prepare("UPDATE products SET image = 'assets/catalog/starter-p208.jpg' WHERE id = 'p-208' AND image LIKE 'https://images.unsplash.com/photo-1610030469%'").run();
+    }
+    db.exec("COMMIT;");
+  } catch (err) {
+    try { db.exec("ROLLBACK;"); } catch {}
+    throw err;
+  }
 }
 
 function seedInitialData(db) {
@@ -533,6 +614,25 @@ function seedInitialData(db) {
     }
   }
 
+  // Enrich starter sample products once with realistic deals, stock, and featured flags
+  const starterMerchandising = [
+    { id: "p-201", stockQty: 42, originalPrice: 45, discountPercent: 22, offerLabel: "Today's Harvest Deal", isFeatured: 1 },
+    { id: "p-203", stockQty: 9, originalPrice: 1490, discountPercent: 16, offerLabel: "Weaver Direct Offer", isFeatured: 1 },
+    { id: "p-204", stockQty: 18, originalPrice: 220, discountPercent: 18, offerLabel: "Homemade Special", isFeatured: 1 },
+    { id: "p-205", stockQty: 30, originalPrice: 110, discountPercent: 18, offerLabel: "Village Mandi Deal", isFeatured: 0 },
+    { id: "p-207", stockQty: 16, originalPrice: 350, discountPercent: 15, offerLabel: "Family Combo Offer", isFeatured: 1 }
+  ];
+  const updateStarter = db.prepare(`
+    UPDATE products
+    SET stock_qty = ?, original_price = ?, discount_percent = ?, offer_label = ?, is_featured = ?
+    WHERE id = ? AND discount_percent = 0 AND is_featured = 0 AND offer_label = ''
+  `);
+  for (const item of starterMerchandising) {
+    updateStarter.run(item.stockQty, item.originalPrice, item.discountPercent, item.offerLabel, item.isFeatured, item.id);
+  }
+
+  seedExpandedCatalog(db, now);
+
   const demoUsers = [
     {
       id: "demo-admin", username: "admin.demo", name: "Market Demo Admin", phone: "0000000001", email: "admin.demo@gramamarket.local",
@@ -594,6 +694,63 @@ function seedInitialData(db) {
       }
     }
   }
+
+  // Clean sample logins for real end-to-end marketplace testing (is_demo = 0)
+  const sampleUsers = [
+    {
+      id: "sample-admin", username: "admin", name: "Grama Market Admin", phone: "9000000004", email: "admin@gramamarket.local",
+      password: "12345678", role: "admin", village: "Kothapalli", district: "East Godavari",
+      address: "", profilePhoto: "", businessId: "", vehicleType: "", vehicleNumber: "", serviceArea: ""
+    },
+    {
+      id: "sample-seller", username: "seller", name: "Lakshmi Narayana", phone: "9000000002", email: "seller@gramamarket.local",
+      password: "12345678", role: "seller", village: "Kothapalli", district: "East Godavari",
+      address: "Main Road, Kothapalli", profilePhoto: "assets/farming.jpg", businessId: "b-101",
+      vehicleType: "", vehicleNumber: "", serviceArea: ""
+    },
+    {
+      id: "sample-customer", username: "buyer", name: "Sample Buyer", phone: "9000000001", email: "buyer@gramamarket.local",
+      password: "12345678", role: "customer", village: "Kothapalli", district: "East Godavari",
+      address: "Main Road, House 12, Kothapalli", profilePhoto: "assets/farming.jpg", businessId: "",
+      vehicleType: "", vehicleNumber: "", serviceArea: ""
+    },
+    {
+      id: "sample-partner", username: "partner", name: "Ravi Delivery Partner", phone: "9000000003", email: "partner@gramamarket.local",
+      password: "12345678", role: "delivery_partner", village: "Kothapalli", district: "East Godavari",
+      address: "Bus Stand Road, Kothapalli", profilePhoto: "assets/farming.jpg", businessId: "",
+      vehicleType: "Bike", vehicleNumber: "AP-05-GM-9003", serviceArea: "Kothapalli, Maddur, Chennur"
+    }
+  ];
+
+  const insertSampleUser = db.prepare(`
+    INSERT INTO users (
+      id, username, name, phone, email, password_hash, role, village, district, address,
+      profile_photo, business_id, vehicle_type, vehicle_number, service_area,
+      is_available, active, partner_approved, is_demo, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, 0, ?)
+  `);
+  const syncSampleUser = db.prepare(`
+    UPDATE users
+    SET username = ?, email = ?, role = ?, business_id = ?, is_demo = 0, active = 1, partner_approved = 1
+    WHERE id = ?
+  `);
+
+  for (const u of sampleUsers) {
+    const existing = findUser.get(u.id, u.email);
+    if (!existing) {
+      insertSampleUser.run(
+        u.id, u.username, u.name, u.phone, u.email, hashPassword(u.password), u.role,
+        u.village, u.district, u.address, u.profilePhoto, u.businessId,
+        u.vehicleType, u.vehicleNumber, u.serviceArea, now
+      );
+    } else {
+      syncSampleUser.run(u.username, u.email, u.role, u.businessId, existing.id);
+      if (!verifyPassword(u.password, existing.password_hash)) {
+        db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(u.password), existing.id);
+      }
+    }
+  }
+  db.prepare("UPDATE businesses SET user_id = 'sample-seller' WHERE id = 'b-101' AND (user_id = '' OR user_id IS NULL)").run();
 
   db.prepare("UPDATE orders SET is_demo = 1 WHERE id LIKE 'ord-seed-%' OR customer_id = 'demo-customer'").run();
 
@@ -669,23 +826,32 @@ function serializeBusiness(row) {
 
 function serializeProduct(row) {
   if (!row) return null;
+  const price = Number(row.price);
+  const originalPrice = Number(row.original_price || 0);
+  const discountPercent = Number(row.discount_percent || 0) || (originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0);
+  const stockQty = row.stock_qty === undefined || row.stock_qty === null ? 25 : Math.max(0, Number(row.stock_qty));
   return {
     id: row.id,
     businessId: row.business_id,
     name: row.name,
     category: row.category,
-    price: Number(row.price),
+    price,
+    originalPrice: originalPrice > price ? originalPrice : 0,
+    discountPercent: Math.max(0, Math.min(90, discountPercent)),
+    offerLabel: row.offer_label || "",
+    isFeatured: row.is_featured === 1,
+    stockQty,
     unit: row.unit || "each",
     village: row.village || "",
     description: row.description || "",
     image: row.image || "",
-    availability: row.availability !== 0,
+    availability: row.availability !== 0 && stockQty > 0,
     sample: row.sample === 1,
     createdAt: row.created_at
   };
 }
 
-function serializeOrder(row, db, viewerRole = "") {
+function serializeOrder(row, db, viewerRole = "", viewerUserId = "") {
   if (!row) return null;
   const partner = row.delivery_partner_id
     ? serializeUser(db.prepare("SELECT * FROM users WHERE id = ?").get(row.delivery_partner_id))
@@ -699,6 +865,7 @@ function serializeOrder(row, db, viewerRole = "") {
   const codRow = db.prepare("SELECT * FROM cod_payments WHERE order_id = ?").get(row.id);
   const assignRow = db.prepare("SELECT * FROM delivery_assignments WHERE order_id = ? ORDER BY assigned_at DESC LIMIT 1").get(row.id);
   const includeOtp = viewerRole === "customer" || viewerRole === "admin";
+  const maskCustomerForOpenPartner = viewerRole === "delivery_partner" && row.delivery_partner_id !== viewerUserId;
   const parsedItems = orderItemsRows.length
     ? orderItemsRows.map(it => ({
         id: it.id,
@@ -735,12 +902,12 @@ function serializeOrder(row, db, viewerRole = "") {
     totalPrice: Number(row.total_price || 0),
     deliveryOption: row.delivery_option || "home_delivery",
     estimatedDistance: row.estimated_distance || (row.delivery_option === "self_pickup" ? "0 km (Self Pickup)" : "~2.0 km"),
-    customerName: row.customer_name,
-    customerPhone: row.customer_phone,
+    customerName: maskCustomerForOpenPartner ? "Verified Buyer" : row.customer_name,
+    customerPhone: maskCustomerForOpenPartner ? (row.customer_phone ? `••••${String(row.customer_phone).slice(-4)}` : "") : row.customer_phone,
     villageName: row.village_name || "",
-    deliveryAddress: row.delivery_address || "",
-    landmark: row.landmark || "",
-    deliveryInstructions: row.delivery_instructions || "",
+    deliveryAddress: maskCustomerForOpenPartner ? (row.village_name ? `${row.village_name} (Full address shown after Accept)` : "Local delivery area") : (row.delivery_address || ""),
+    landmark: maskCustomerForOpenPartner ? "" : (row.landmark || ""),
+    deliveryInstructions: maskCustomerForOpenPartner ? "" : (row.delivery_instructions || ""),
     message: row.message || "",
     status: row.status,
     sellerDecision: row.seller_decision || "pending",
@@ -792,8 +959,8 @@ function serializeOrder(row, db, viewerRole = "") {
     } : null,
     deliveredAt: row.delivered_at || "",
     codCollectedAt: row.cod_collected_at || "",
-    customerLat: row.customer_lat !== null && row.customer_lat !== undefined ? Number(row.customer_lat) : null,
-    customerLng: row.customer_lng !== null && row.customer_lng !== undefined ? Number(row.customer_lng) : null,
+    customerLat: !maskCustomerForOpenPartner && row.customer_lat !== null && row.customer_lat !== undefined ? Number(row.customer_lat) : null,
+    customerLng: !maskCustomerForOpenPartner && row.customer_lng !== null && row.customer_lng !== undefined ? Number(row.customer_lng) : null,
     sellerLat: row.seller_lat !== null && row.seller_lat !== undefined ? Number(row.seller_lat) : null,
     sellerLng: row.seller_lng !== null && row.seller_lng !== undefined ? Number(row.seller_lng) : null,
     partnerLat: row.partner_lat !== null && row.partner_lat !== undefined ? Number(row.partner_lat) : null,

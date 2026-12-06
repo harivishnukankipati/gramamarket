@@ -5,45 +5,55 @@
   const LANG_KEY = "gramaMarketLanguage";
 
   const categories = [
-    { name: "Grocery", label: "Grocery Stores", icon: "▤" },
-    { name: "Vegetables & Fruits", label: "Vegetable and Fruit Shops", icon: "✿" },
-    { name: "Agriculture", label: "Agriculture Businesses", icon: "♧" },
+    { name: "Vegetables & Fruits", label: "Vegetables & Fruits", icon: "✿" },
     { name: "Clothing", label: "Clothing Stores", icon: "◇" },
-    { name: "Tailoring", label: "Tailoring Shops", icon: "◌" },
-    { name: "Mobile Shops", label: "Mobile Shops", icon: "▣" },
-    { name: "Electronics", label: "Electronics", icon: "⌁" },
-    { name: "Hardware Shops", label: "Hardware Shops", icon: "⚒" },
-    { name: "Medical Stores", label: "Medical Stores", icon: "✚" },
-    { name: "Bakeries", label: "Bakeries", icon: "♨" },
-    { name: "Restaurants and Hotels", label: "Restaurants and Hotels", icon: "◉" },
-    { name: "Beauty Parlours", label: "Beauty Parlours", icon: "✿" },
-    { name: "Salons", label: "Salons", icon: "✂" },
-    { name: "Furniture Shops", label: "Furniture Shops", icon: "⌂" },
-    { name: "Repair Services", label: "Repair Services", icon: "⚙" },
-    { name: "Electricians", label: "Electricians", icon: "ϟ" },
-    { name: "Plumbers", label: "Plumbers", icon: "⌁" },
-    { name: "Carpenters", label: "Carpenters", icon: "⚒" },
+    { name: "Grocery", label: "Grocery Stores", icon: "▤" },
     { name: "Dairy Businesses", label: "Dairy Businesses", icon: "◍" },
+    { name: "Bakeries", label: "Bakery Shops", icon: "♨" },
+    { name: "Medical Stores", label: "Medical Shops", icon: "✚" },
+    { name: "Furniture Shops", label: "Furniture Shops", icon: "⌂" },
+    { name: "Electronics", label: "Electronics", icon: "⌁" },
+    { name: "Agriculture", label: "Agriculture Businesses", icon: "♧" },
     { name: "Handicrafts", label: "Handicrafts", icon: "✳" },
-    { name: "Other Local Businesses", label: "Other Local Businesses", icon: "✦" },
-    { name: "Home Services", label: "Home Services", icon: "⌂" },
-    { name: "Local Food", label: "Local Food", icon: "◉" }
+    { name: "Home & Kitchen", label: "Home & Kitchen", icon: "☕" },
+    { name: "Beauty & Personal Care", label: "Beauty & Personal Care", icon: "❀" },
+    { name: "Stationery & Books", label: "Stationery & Books", icon: "✎" },
+    { name: "Mobile Accessories", label: "Mobile Accessories", icon: "▣" },
+    { name: "Sports & Fitness", label: "Sports & Fitness", icon: "⚑" },
+    { name: "Footwear", label: "Footwear", icon: "👟" },
+    { name: "Bags & Luggage", label: "Bags & Luggage", icon: "🧳" },
+    { name: "Pet Care", label: "Pet Care", icon: "🐾" },
+    { name: "Hardware Shops", label: "Tools & Hardware", icon: "⚒" },
+    { name: "Fashion Accessories", label: "Fashion Accessories", icon: "⌚" },
+    { name: "Organic Products", label: "Organic Products", icon: "🌱" },
+    { name: "Snacks & Beverages", label: "Snacks & Beverages", icon: "🍿" },
+    { name: "Home Decor", label: "Home Decor", icon: "🕯" },
+    { name: "Electrical Products", label: "Electrical Products", icon: "⚡" },
+    { name: "Local Village Special Products", label: "Local Village Special Products", icon: "🍯" },
+    { name: "Repair Services", label: "Repair Services", icon: "⚙" },
+    { name: "Tailoring", label: "Tailoring Shops", icon: "◌" },
+    { name: "Local Food", label: "Local Food", icon: "◉" },
+    { name: "Other Local Businesses", label: "Other Local Businesses", icon: "✦" }
   ];
 
   const HOME_DELIVERY_STEPS = [
-    "Order Confirmed",
-    "Seller Preparing Order",
-    "Ready for Pickup",
+    "Order Placed",
+    "Seller Confirmed",
+    "Delivery Partner Assigned",
+    "Delivery Accepted",
     "Picked Up",
-    "On the Way",
-    "Arriving Soon",
-    "Delivered"
+    "Shipped / On the Way",
+    "Out for Delivery",
+    "Delivered",
+    "COD Collected"
   ];
   const SELF_PICKUP_STEPS = [
-    "Order Confirmed",
+    "Order Placed",
+    "Seller Confirmed",
     "Seller Preparing Order",
     "Ready for Pickup",
-    "Delivered"
+    "Delivered",
+    "COD Collected"
   ];
 
   function genIdempotencyKey() {
@@ -51,16 +61,18 @@
   }
 
   const ONLINE_PAY_PROVIDERS = [
-    { id: "PhonePe", icon: "🟣", label: "PhonePe", hint: "UPI Instant" },
     { id: "Google Pay", icon: "🔵", label: "Google Pay", hint: "GPay UPI" },
+    { id: "PhonePe", icon: "🟣", label: "PhonePe", hint: "UPI Instant" },
     { id: "Paytm", icon: "💠", label: "Paytm", hint: "UPI / Wallet" },
     { id: "PayPal", icon: "🅿️", label: "PayPal", hint: "Card / PayPal" },
-    { id: "FamPay", icon: "🟠", label: "FamPay", hint: "FamPay UPI" }
+    { id: "BHIM UPI", icon: "🇮🇳", label: "BHIM UPI", hint: "Any UPI App" },
+    { id: "FamPay", icon: "🟠", label: "FamPay", hint: "FamPay UPI" },
+    { id: "Card / NetBanking", icon: "💳", label: "Cards / Bank", hint: "Debit / Credit" }
   ];
 
   function renderOnlinePayPanelHtml(wrapperId, inputId) {
     return `<div class="online-pay-panel hidden" id="${wrapperId}">
-      <label class="online-pay-heading">Select Payment App / Wallet *</label>
+      <label class="online-pay-heading">Choose Online Payment App / Wallet *</label>
       <div class="online-providers-grid">
         ${ONLINE_PAY_PROVIDERS.map((p, idx) => `
           <label class="online-provider-card ${idx === 0 ? "selected" : ""}">
@@ -71,9 +83,26 @@
         `).join("")}
       </div>
       <div class="form-field" style="margin-top:10px;margin-bottom:0">
-        <label for="${inputId}">${t("upiIdLabel")} (optional)</label>
-        <input id="${inputId}" name="upiId" placeholder="e.g., name@ybl, name@okicici, or email">
+        <label for="${inputId}">${t("upiIdLabel")}</label>
+        <input id="${inputId}" name="upiId" placeholder="e.g., name@okaxis, name@ybl, or PayPal email">
       </div>
+    </div>`;
+  }
+
+  function renderPaymentMethodSelectorHtml(wrapperId, inputId) {
+    return `<div class="form-field">
+      <label>${t("paymentMethodLabel")} *</label>
+      <div class="delivery-option-cards">
+        <label class="delivery-option-card selected">
+          <input type="radio" name="paymentMethod" value="cod" checked>
+          <div><strong>💵 ${t("codOption")}</strong><span>Pay cash in person when the order is delivered.</span></div>
+        </label>
+        <label class="delivery-option-card">
+          <input type="radio" name="paymentMethod" value="online">
+          <div><strong>💳 ${t("onlinePayOption")}</strong><span>Google Pay, PhonePe, Paytm, PayPal, BHIM UPI &amp; Cards.</span></div>
+        </label>
+      </div>
+      ${renderOnlinePayPanelHtml(wrapperId, inputId)}
     </div>`;
   }
 
@@ -95,38 +124,38 @@
   const t = key => (window.GRAMA_I18N ? window.GRAMA_I18N.t(language, key) : key);
   const tStatus = status => (window.GRAMA_I18N ? window.GRAMA_I18N.statusLabel(language, status) : status);
 
-  const DEMO_ACCOUNTS = {
+  const SAMPLE_ACCOUNTS = {
     customer: {
       role: "customer",
       title: "Buyer / Customer",
-      username: "buyer.demo",
-      email: "customer.demo@gramamarket.local",
-      phone: "0000000003",
-      password: "CustomerDemo123"
+      username: "buyer",
+      email: "buyer@gramamarket.local",
+      phone: "9000000001",
+      password: "12345678"
     },
     seller: {
       role: "seller",
       title: "Seller",
-      username: "seller.demo",
-      email: "seller.demo@gramamarket.local",
-      phone: "0000000002",
-      password: "SellerDemo123"
+      username: "seller",
+      email: "seller@gramamarket.local",
+      phone: "9000000002",
+      password: "12345678"
     },
     delivery_partner: {
       role: "delivery_partner",
       title: "Delivery Partner",
-      username: "partner.demo",
-      email: "partner.demo@gramamarket.local",
-      phone: "0000000004",
-      password: "PartnerDemo123"
+      username: "partner",
+      email: "partner@gramamarket.local",
+      phone: "9000000003",
+      password: "12345678"
     },
     admin: {
       role: "admin",
       title: "Admin",
-      username: "admin.demo",
-      email: "admin.demo@gramamarket.local",
-      phone: "0000000001",
-      password: "AdminDemo123"
+      username: "admin",
+      email: "admin@gramamarket.local",
+      phone: "9000000004",
+      password: "12345678"
     }
   };
 
@@ -146,14 +175,19 @@
   let reviews = [];
   let reports = [];
   let deliveryPartners = [];
+  let marketplaceStats = { businessesCount: 0, productsCount: 0, ordersCount: 0, deliveredCount: 0, openRequestsCount: 0, villagesCount: 0 };
+  let productRequests = [];
   let deliveryConfig = { defaultDeliveryCharge: 25, allowFreeDelivery: true, globalFreeDeliveryAbove: 0 };
   let currentUser = null;
   let activeCategory = "all";
   let activeBusinessCategory = "all";
+  let activeVillage = "all";
+  let villageAutoSet = false;
   let adminOrderFilter = "all";
   let buyerTab = "home";
   let buyerSearchQuery = "";
   let buyerCategoryFilter = "all";
+  let buyerVillageFilter = "all";
   let buyerSortFilter = "featured";
   let trackedOrderId = "";
   let activeOtpState = { otpId: "", phone: "", verified: false, purpose: "", preview: "" };
@@ -255,8 +289,15 @@
       businesses = Array.isArray(data.businesses) ? data.businesses : [];
       products = Array.isArray(data.products) ? data.products : [];
       reviews = Array.isArray(data.reviews) ? data.reviews : [];
+      marketplaceStats = data.stats || marketplaceStats;
+      productRequests = Array.isArray(data.productRequests) ? data.productRequests : [];
       deliveryConfig = data.deliveryConfig || deliveryConfig;
       currentUser = data.user || null;
+      if (currentUser && currentUser.village && !villageAutoSet && activeVillage === "all") {
+        const hasVillageItems = products.some(p => (p.village || "").toLowerCase() === currentUser.village.toLowerCase());
+        if (hasVillageItems) activeVillage = currentUser.village;
+        villageAutoSet = true;
+      }
       if (!currentUser && authToken) {
         setToken("");
         disconnectRealtime();
@@ -417,20 +458,497 @@
   }
 
   function renderCounts() {
-    $("#businessCount").textContent = String(approvedBusinesses().length).padStart(2, "0");
-    $("#productCount").textContent = String(products.filter(product => product.availability !== false).length).padStart(2, "0");
+    const bizCount = Number(marketplaceStats.businessesCount || approvedBusinesses().length);
+    const prodCount = Number(marketplaceStats.productsCount || products.filter(p => p.availability !== false).length);
+    const villCount = Number(marketplaceStats.villagesCount || new Set(approvedBusinesses().map(b => (b.village || "").trim().toLowerCase()).filter(Boolean)).size);
+    const delivCount = Number(marketplaceStats.deliveredCount || 0);
+    $("#businessCount").textContent = String(bizCount).padStart(2, "0");
+    $("#productCount").textContent = String(prodCount).padStart(2, "0");
+    if ($("#villageCount")) $("#villageCount").textContent = String(villCount).padStart(2, "0");
+    if ($("#deliveredCount")) $("#deliveredCount").textContent = String(delivCount).padStart(2, "0");
+  }
+
+  const CATEGORY_SHOWCASE_ITEMS = [
+    { name: "Vegetables & Fruits", title: "Vegetables & Fruits", te: "కూరగాయలు & పండ్లు", subtitle: "Tomatoes, potatoes, onions, leafy greens, mangoes, bananas & seasonal fruits", img: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Clothing", title: "Clothing Stores", te: "బట్టల దుకాణాలు", subtitle: "Men's shirts, jeans, kurtas, women's sarees, dresses, churidars & kidswear", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Grocery", title: "Grocery Stores", te: "కిరాణా దుకాణాలు", subtitle: "Rice, wheat, dal, cooking oil, sugar, spices, dry fruits & home essentials", img: "https://images.unsplash.com/photo-1604719312566-8912e9227c6a?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Dairy Businesses", title: "Dairy Businesses", te: "డెయిరీ & పాల ఉత్పత్తులు", subtitle: "Fresh cow/buffalo milk, curd, butter, ghee, paneer, cheese & buttermilk", img: "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Bakeries", title: "Bakery Shops", te: "బేకరీ షాపులు", subtitle: "Cakes, biscuits, fresh bread, cookies, pastries, puffs, donuts & sweets", img: "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Medical Stores", title: "Medical Shops", te: "మెడికల్ షాపులు", subtitle: "Medicines, first-aid kits, bandages, masks, thermometers & health essentials", img: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Furniture Shops", title: "Furniture Shops", te: "ఫర్నిచర్ దుకాణాలు", subtitle: "Sofas, wooden beds, dining tables, chairs, wardrobes, cupboards & shelves", img: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Electronics", title: "Electronics", te: "ఎలక్ట్రానిక్స్", subtitle: "Smartphones, laptops, LED TVs, headphones, speakers, chargers & appliances", img: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Agriculture", title: "Agriculture Businesses", te: "వ్యవసాయ వ్యాపారాలు", subtitle: "Seeds, fertilizers, farming tools, pesticides, irrigation & machinery", img: "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Handicrafts", title: "Handicrafts", te: "గ్రామ హస్తకళలు", subtitle: "Handmade baskets, clay pottery, wooden crafts, folk art & bamboo decor", img: "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Home & Kitchen", title: "Home & Kitchen", te: "ఇల్లు & వంటగది", subtitle: "Cookware, plates, cups, pressure cookers, steel utensils & appliances", img: "assets/catalog/banner-home-kitchen.jpg" },
+    { name: "Beauty & Personal Care", title: "Beauty & Personal Care", te: "అందం & వ్యక్తిగత సంరక్షణ", subtitle: "Shampoo, skincare, herbal soaps, cosmetics, perfumes & haircare", img: "assets/catalog/banner-beauty-personal-care.jpg" },
+    { name: "Stationery & Books", title: "Stationery & Books", te: "స్టేషనరీ & పుస్తకాలు", subtitle: "Notebooks, pens, pencils, school bags, textbooks & office supplies", img: "assets/catalog/banner-stationery-books.jpg" },
+    { name: "Mobile Accessories", title: "Mobile Accessories", te: "మొబైల్ యాక్సెసరీలు", subtitle: "Phone cases, tempered glass guards, cables, power banks & earphones", img: "assets/catalog/banner-mobile-accessories.jpg" },
+    { name: "Sports & Fitness", title: "Sports & Fitness", te: "క్రీడలు & ఫిట్‌నెస్", subtitle: "Cricket bats, footballs, sports shoes, gym dumbbells & yoga mats", img: "assets/catalog/banner-sports-fitness.jpg" },
+    { name: "Footwear", title: "Footwear", te: "చెప్పులు & బూట్లు", subtitle: "Men's shoes, women's sandals, slippers, chappals & kids footwear", img: "assets/catalog/banner-footwear.jpg" },
+    { name: "Bags & Luggage", title: "Bags & Luggage", te: "బ్యాగులు & లగేజ్", subtitle: "School bags, laptop backpacks, handbags, travel bags & leather wallets", img: "assets/catalog/banner-bags-luggage.jpg" },
+    { name: "Pet Care", title: "Pet Care", te: "పెంపుడు జంతువుల సంరక్షణ", subtitle: "Pet food, chew toys, collars, leashes, bowls & grooming products", img: "assets/catalog/banner-pet-care.jpg" },
+    { name: "Hardware Shops", title: "Tools & Hardware", te: "టూల్స్ & హార్డ్‌వేర్", subtitle: "Hammers, screwdrivers, power drills, spanners, nails & plumbing gear", img: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=1200&q=80" },
+    { name: "Fashion Accessories", title: "Fashion Accessories", te: "ఫ్యాషన్ యాక్సెసరీలు", subtitle: "Wristwatches, sunglasses, belts, temple jewellery & fashion accessories", img: "assets/catalog/banner-fashion-accessories.jpg" },
+    { name: "Organic Products", title: "Organic Products", te: "సేంద్రీయ ఉత్పత్తులు", subtitle: "Organic rice, pulses, wild honey, millets & cold-pressed oils", img: "assets/catalog/banner-organic-products.jpg" },
+    { name: "Snacks & Beverages", title: "Snacks & Beverages", te: "స్నాక్స్ & పానీయాలు", subtitle: "Chips, chocolates, biscuits, fruit juices, sodas & village murukku", img: "assets/catalog/banner-snacks-beverages.jpg" },
+    { name: "Home Decor", title: "Home Decor", te: "హోమ్ డెకర్", subtitle: "Wall paintings, brass lamps, ceramic pots, clocks & decorative accents", img: "assets/catalog/banner-home-decor.jpg" },
+    { name: "Electrical Products", title: "Electrical Products", te: "ఎలక్ట్రికల్ ఉత్పత్తులు", subtitle: "LED bulbs, switches, copper wires, ceiling fans & extension boards", img: "assets/catalog/banner-electrical-products.jpg" },
+    { name: "Local Village Special Products", title: "Local Village Special Products", te: "స్థానిక గ్రామ ప్రత్యేక ఉత్పత్తులు", subtitle: "Millets, homemade pickles, ariselu, forest produce & village crafts", img: "assets/catalog/banner-local-village-special-products.jpg" }
+  ];
+
+  const categoryPageState = {
+    openCategory: "",
+    subCategory: "all",
+    search: "",
+    priceRange: "all",
+    popularity: "all",
+    sort: "popular",
+    limit: 9
+  };
+
+  let homeProductsLimit = 12;
+  let loadMoreObserver = null;
+
+  function setupLoadMoreAutoScroll() {
+    if (loadMoreObserver) {
+      loadMoreObserver.disconnect();
+      loadMoreObserver = null;
+    }
+    if (typeof IntersectionObserver !== "function") return;
+    const catBtn = $("#catLoadMoreBtn");
+    const homeBtn = $("#homeLoadMoreBtn");
+    const targets = [catBtn, homeBtn].filter(Boolean);
+    if (!targets.length) return;
+    loadMoreObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        if (entry.target.id === "catLoadMoreBtn" && categoryPageState.openCategory) {
+          categoryPageState.limit += 9;
+          renderCategoryPage();
+          break;
+        }
+        if (entry.target.id === "homeLoadMoreBtn" && !categoryPageState.openCategory) {
+          homeProductsLimit += 12;
+          renderProducts();
+          break;
+        }
+      }
+    }, { rootMargin: "180px" });
+    targets.forEach(tEl => loadMoreObserver.observe(tEl));
+  }
+
+  function getCategoryShowcaseItem(catName) {
+    if (catName === "all") {
+      return {
+        name: "all",
+        title: t("allProductsTitle"),
+        te: t("allProductsTitle"),
+        subtitle: t("allProductsSub"),
+        img: "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=1400&q=80"
+      };
+    }
+    return CATEGORY_SHOWCASE_ITEMS.find(c => c.name === catName) || CATEGORY_SHOWCASE_ITEMS[0];
+  }
+
+  function getCategoryCombinedItems(catName) {
+    const fallbackImg = catName === "all"
+      ? "assets/farming.jpg"
+      : getCategoryShowcaseItem(catName).img;
+    return products
+      .filter(p => (catName === "all" || p.category === catName) &&
+        p.availability !== false && Number(p.stockQty ?? 25) > 0 &&
+        (!businessFor(p.businessId) || businessFor(p.businessId).approved !== false))
+      .map((p, idx) => {
+        const b = businessFor(p.businessId);
+        const rInfo = productRatingSummary(p.id);
+        return {
+          id: p.id,
+          isLiveProduct: true,
+          liveProduct: p,
+          name: p.name,
+          category: p.category,
+          price: Number(p.price),
+          originalPrice: Number(p.originalPrice || 0),
+          discountPercent: Number(p.discountPercent || 0),
+          unit: p.unit || "each",
+          seller: b ? b.name : "Verified Village Seller",
+          businessId: p.businessId,
+          village: p.village || (b && b.village) || "Local Village",
+          rating: rInfo.count ? rInfo.avg : (b ? Number(b.rating || 4.8) : 4.8),
+          reviews: rInfo.count || 12 + (idx % 38),
+          popularity: (p.isFeatured ? 120 : 80) + Number(p.discountPercent || 0) - (idx % 20),
+          img: p.image || fallbackImg,
+          desc: p.description || ""
+        };
+      });
+  }
+
+  function renderCategoryShowcase() {
+    const grid = $("#categoryShowcase");
+    if (!grid) return;
+    grid.innerHTML = CATEGORY_SHOWCASE_ITEMS.map(item => {
+      const cat = categories.find(c => c.name === item.name);
+      const count = getCategoryCombinedItems(item.name).length;
+      const bizCount = approvedBusinesses().filter(b => b.category === item.name).length;
+      const title = language === "te" ? item.te : item.title;
+      const isSelected = categoryPageState.openCategory === item.name;
+      return `<button type="button" class="category-showcase-card ${isSelected ? "active" : ""}" data-showcase-category="${escapeHtml(item.name)}">
+        <img src="${item.img}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.src='assets/farming.jpg'">
+        <div class="category-showcase-overlay">
+          <span class="cat-badge-icon">${cat ? cat.icon : "✳"}</span>
+          <strong>${escapeHtml(title)}</strong>
+          <small>${count} ${language === "te" ? "ఉత్పత్తులు" : "products"} · ${Math.max(1, bizCount)} ${language === "te" ? "దుకాణాలు" : "shops"}</small>
+        </div>
+      </button>`;
+    }).join("");
+  }
+
+  const MAIN_HOME_SECTIONS = ["#home", ".trust-strip", "#explore", "#businesses", "#request-product", "#how-it-works", "#benefits"];
+
+  function closeCategoryPage(scrollBack = false) {
+    categoryPageState.openCategory = "";
+    const pageEl = $("#categoryPage");
+    if (pageEl) pageEl.classList.add("hidden");
+    MAIN_HOME_SECTIONS.forEach(sel => {
+      document.querySelector(sel)?.classList.remove("hidden");
+    });
+    renderCategoryShowcase();
+    setupLoadMoreAutoScroll();
+    if (scrollBack) {
+      $("#categoryShowcaseWrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function openCategoryPage(catName) {
+    if (!catName) {
+      closeCategoryPage(false);
+      return;
+    }
+    categoryPageState.openCategory = catName;
+    categoryPageState.subCategory = "all";
+    categoryPageState.search = "";
+    categoryPageState.priceRange = "all";
+    categoryPageState.popularity = "all";
+    categoryPageState.sort = "popular";
+    categoryPageState.limit = 9;
+    hideDashboard();
+    $("#sellerProfile")?.classList.add("hidden");
+    MAIN_HOME_SECTIONS.forEach(sel => {
+      document.querySelector(sel)?.classList.add("hidden");
+    });
+    const pageEl = $("#categoryPage");
+    if (pageEl) {
+      pageEl.classList.remove("hidden");
+      renderCategoryPage();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    renderCategoryShowcase();
+  }
+
+  function renderCategoryPage() {
+    const pageEl = $("#categoryPage");
+    if (!pageEl || !categoryPageState.openCategory) return;
+    const catName = categoryPageState.openCategory;
+    const isAllMode = catName === "all";
+    const meta = getCategoryShowcaseItem(catName);
+    const title = language === "te" ? meta.te : meta.title;
+    const allItems = getCategoryCombinedItems(catName);
+
+    const term = categoryPageState.search.trim().toLowerCase();
+    let filtered = allItems.filter(item => {
+      if (isAllMode && categoryPageState.subCategory !== "all" && item.category !== categoryPageState.subCategory) return false;
+      const textMatch = !term || `${item.name} ${item.category} ${item.seller} ${item.village} ${item.desc}`.toLowerCase().includes(term);
+      let priceMatch = true;
+      if (categoryPageState.priceRange === "under100") priceMatch = item.price < 100;
+      else if (categoryPageState.priceRange === "100to500") priceMatch = item.price >= 100 && item.price <= 500;
+      else if (categoryPageState.priceRange === "500to1500") priceMatch = item.price > 500 && item.price <= 1500;
+      else if (categoryPageState.priceRange === "above1500") priceMatch = item.price > 1500;
+
+      let popMatch = true;
+      if (categoryPageState.popularity === "top_rated") popMatch = Number(item.rating) >= 4.8;
+      else if (categoryPageState.popularity === "bestseller") popMatch = Number(item.popularity) >= 90;
+      else if (categoryPageState.popularity === "budget") popMatch = Number(item.price) <= 300;
+      return textMatch && priceMatch && popMatch;
+    });
+
+    if (categoryPageState.sort === "popular") {
+      filtered.sort((a, b) => Number(b.popularity) - Number(a.popularity));
+    } else if (categoryPageState.sort === "price-low") {
+      filtered.sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (categoryPageState.sort === "price-high") {
+      filtered.sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (categoryPageState.sort === "rating") {
+      filtered.sort((a, b) => Number(b.rating) - Number(a.rating));
+    }
+
+    const shown = filtered.slice(0, categoryPageState.limit);
+    const hasMore = shown.length < filtered.length;
+
+    pageEl.innerHTML = `
+      <div class="category-hero-banner">
+        <img src="${meta.img}" alt="${escapeHtml(title)}" onerror="this.src='assets/farming.jpg'">
+        <div class="category-hero-overlay">
+          <div class="cat-banner-top">
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="button button-cream button-small" type="button" id="catBackBtn">← ${t("backToCategoriesBtn")}</button>
+              <button class="button button-outline button-small" style="background:rgba(245,240,230,.15);color:#FFFDF8;border-color:rgba(197,164,109,.55)" type="button" data-cat-switch="all">${t("viewAllProductsBtn")}</button>
+            </div>
+            <div class="cat-quick-pills">
+              ${CATEGORY_SHOWCASE_ITEMS.map(c => `<button type="button" class="cat-switch-pill ${c.name === catName ? "active" : ""}" data-cat-switch="${escapeHtml(c.name)}">${escapeHtml(language === "te" ? c.te : c.title)}</button>`).join("")}
+            </div>
+          </div>
+          <div class="cat-banner-copy">
+            <span class="eyebrow eyebrow-light"><span class="eyebrow-line"></span> ${allItems.length} ${t("categoryItemsAvailable")}</span>
+            <h1>${escapeHtml(title)}</h1>
+            <p>${escapeHtml(meta.subtitle)}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cat-toolbar-panel ${isAllMode ? "with-category" : ""}">
+        <div class="inline-search cat-search-box">
+          <span aria-hidden="true">⌕</span>
+          <input id="catPageSearchInput" type="search" value="${escapeHtml(categoryPageState.search)}" placeholder="${t("searchInCategoryPlaceholder")}">
+          <button class="voice-search-btn mini" id="catPageVoiceBtn" type="button" aria-label="Voice search">🎙</button>
+        </div>
+        ${isAllMode ? `<select id="catPageCategoryFilter" aria-label="Filter by category">
+          <option value="all">${t("allCategories")}</option>
+          ${CATEGORY_SHOWCASE_ITEMS.map(c => `<option value="${escapeHtml(c.name)}" ${categoryPageState.subCategory === c.name ? "selected" : ""}>${escapeHtml(language === "te" ? c.te : c.title)}</option>`).join("")}
+        </select>` : ""}
+        <select id="catPriceFilter" aria-label="Filter by price">
+          <option value="all" ${categoryPageState.priceRange === "all" ? "selected" : ""}>${t("allPricesOption")}</option>
+          <option value="under100" ${categoryPageState.priceRange === "under100" ? "selected" : ""}>Under ₹100</option>
+          <option value="100to500" ${categoryPageState.priceRange === "100to500" ? "selected" : ""}>₹100 – ₹500</option>
+          <option value="500to1500" ${categoryPageState.priceRange === "500to1500" ? "selected" : ""}>₹500 – ₹1,500</option>
+          <option value="above1500" ${categoryPageState.priceRange === "above1500" ? "selected" : ""}>Above ₹1,500</option>
+        </select>
+        <select id="catPopularityFilter" aria-label="Filter by popularity">
+          <option value="all" ${categoryPageState.popularity === "all" ? "selected" : ""}>${t("allPopularityOption")}</option>
+          <option value="bestseller" ${categoryPageState.popularity === "bestseller" ? "selected" : ""}>${t("mostPopularOption")}</option>
+          <option value="top_rated" ${categoryPageState.popularity === "top_rated" ? "selected" : ""}>${t("topRatedOption")}</option>
+          <option value="budget" ${categoryPageState.popularity === "budget" ? "selected" : ""}>${t("budgetPicksOption")}</option>
+        </select>
+        <select id="catSortFilter" aria-label="Sort products">
+          <option value="popular" ${categoryPageState.sort === "popular" ? "selected" : ""}>${t("sortPopularFirst")}</option>
+          <option value="price-low" ${categoryPageState.sort === "price-low" ? "selected" : ""}>${t("sortPriceLow")}</option>
+          <option value="price-high" ${categoryPageState.sort === "price-high" ? "selected" : ""}>${t("sortPriceHigh")}</option>
+          <option value="rating" ${categoryPageState.sort === "rating" ? "selected" : ""}>${t("sortHighestRated")}</option>
+        </select>
+      </div>
+
+      <div class="cat-results-meta">
+        <span>${language === "te" ? `${filtered.length} లో ${shown.length} ఉత్పత్తులు చూపిస్తోంది` : `Showing ${shown.length} of ${filtered.length} products in ${meta.title}`}</span>
+      </div>
+
+      <div class="cat-3col-grid" id="catPageGrid">
+        ${shown.length ? shown.map(item => `
+          <article class="cat-product-card">
+            <div class="cat-card-media" data-cat-view="${escapeHtml(item.id)}">
+              <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.src='${escapeHtml(meta.img)}'">
+              ${item.discountPercent > 0 ? `<span class="product-deal-badge">${item.discountPercent}% OFF</span>` : ""}
+              <span class="cat-rating-pill">★ ${Number(item.rating).toFixed(1)}</span>
+            </div>
+            <div class="cat-card-body">
+              <h3>${escapeHtml(item.name)}</h3>
+              ${item.desc ? `<p class="cat-card-desc">${escapeHtml(item.desc)}</p>` : ""}
+              <div class="cat-card-shop-row">
+                <span class="cat-shop-name">${escapeHtml(item.seller)} <b class="verified-tick" title="Verified">✓</b></span>
+                <span class="cat-village-tag">⌖ ${escapeHtml(item.village)}</span>
+              </div>
+              <div class="cat-card-price-row">
+                <div class="cat-card-price">
+                  <strong>${currency(item.price)}</strong>
+                  ${item.originalPrice > item.price ? `<del class="mrp-price">${currency(item.originalPrice)}</del>` : ""}
+                  <span>/ ${escapeHtml(item.unit)}</span>
+                </div>
+                <span class="cat-review-count">★ ${Number(item.rating).toFixed(1)} (${item.reviews})</span>
+              </div>
+              <div class="cat-card-actions">
+                <button class="small-action" type="button" data-add-to-cart="${escapeHtml(item.id)}">🛒 ${t("addToCart")}</button>
+                <button class="button button-primary button-small" type="button" data-cat-view="${escapeHtml(item.id)}">${t("viewProductBtn")} →</button>
+              </div>
+            </div>
+          </article>
+        `).join("") : `<div class="empty-state"><strong>${t("noCategoryProductsMatch")}</strong></div>`}
+      </div>
+
+      ${hasMore ? `<div class="cat-load-more-wrap"><button class="button button-cream" type="button" id="catLoadMoreBtn">${t("loadMoreBtn")} (${filtered.length - shown.length} ${t("moreRemainingLabel")}) ↓</button></div>` : ""}
+    `;
+    setupLoadMoreAutoScroll();
+  }
+
+  function openCategoryProductModal(catName, itemId) {
+    const product = products.find(p => p.id === itemId);
+    if (product) {
+      productModal(product);
+    }
+  }
+
+  function renderVillageSelector() {
+    const select = $("#villageFilter");
+    if (!select) return;
+    const villageNames = [...new Set([
+      ...approvedBusinesses().map(b => (b.village || "").trim()),
+      ...products.map(p => (p.village || "").trim())
+    ].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    select.innerHTML = `<option value="all">${t("allVillagesOption")}</option>` +
+      villageNames.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    if (activeVillage !== "all" && !villageNames.some(v => v.toLowerCase() === activeVillage.toLowerCase())) {
+      activeVillage = "all";
+    }
+    select.value = activeVillage;
+  }
+
+  function productRatingSummary(productId) {
+    const list = reviews.filter(r => r.productId === productId);
+    if (!list.length) return { avg: 0, count: 0 };
+    const sum = list.reduce((s, r) => s + Number(r.rating || 0), 0);
+    return { avg: Math.round((sum / list.length) * 10) / 10, count: list.length };
+  }
+
+  function renderProductCard(product, badgeOverride = "") {
+    const business = businessFor(product.businessId);
+    const saved = savedProducts.includes(product.id);
+    const deliveryTag = business ? deliveryBadgeText(business) : "";
+    const stockQty = product.stockQty === undefined || product.stockQty === null ? 25 : Number(product.stockQty);
+    const inStock = product.availability !== false && stockQty > 0;
+    const discountPct = Number(product.discountPercent || 0);
+    const hasDeal = discountPct > 0 || Boolean(product.offerLabel);
+    const ratingInfo = productRatingSummary(product.id);
+    const dealTag = badgeOverride || (discountPct > 0 ? `${discountPct}% OFF` : (product.offerLabel || ""));
+    const villageName = product.village || (business && business.village) || "Local Village";
+
+    return `<article class="product-card ${!inStock ? "out-of-stock" : ""}">
+      <div class="product-photo" data-open-product="${escapeHtml(product.id)}">
+        <img src="${escapeHtml(product.image || "")}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=75'">
+        ${hasDeal || badgeOverride ? `<span class="product-deal-badge">${escapeHtml(dealTag)}</span>` : ""}
+        ${deliveryTag ? `<span class="product-badge">${escapeHtml(deliveryTag)}</span>` : ""}
+        <button class="favorite-button ${saved ? "active" : ""}" data-save-product="${escapeHtml(product.id)}" aria-label="${saved ? "Remove saved product" : "Save product"}">${saved ? "♥" : "♡"}</button>
+      </div>
+      <div class="product-info">
+        <div class="product-top-line">
+          <span class="product-category">${escapeHtml(categoryLabel(product.category))}</span>
+          <span class="stock-pill ${inStock ? (stockQty <= 5 ? "low" : "in") : "out"}">${inStock ? (stockQty <= 5 ? `${t("lowStockLabel")} (${stockQty})` : `${t("inStockLabel")} (${stockQty})`) : t("outOfStockLabel")}</span>
+        </div>
+        <h3 data-open-product="${escapeHtml(product.id)}">${escapeHtml(product.name)}</h3>
+        <div class="product-meta">
+          <span class="village">${escapeHtml(business ? business.name : "Local seller")}${business && business.approved !== false ? ' <b class="verified-tick" title="Verified Seller">✓</b>' : ""}</span>
+          <span>⌖ ${escapeHtml(villageName)}</span>
+        </div>
+        <div class="product-price-row">
+          <div class="product-price">
+            <strong>${currency(product.price)}</strong>
+            ${product.originalPrice > product.price ? `<del class="mrp-price">${currency(product.originalPrice)}</del>` : ""}
+            <span>${escapeHtml(product.unit || "each")}</span>
+          </div>
+          ${ratingInfo.count ? `<span class="prod-rating-chip">★ ${ratingInfo.avg.toFixed(1)} <small>(${ratingInfo.count})</small></span>` : ""}
+        </div>
+        <div class="product-card-actions">
+          <button class="small-action" type="button" data-add-to-cart="${escapeHtml(product.id)}" ${!inStock ? "disabled" : ""}>🛒 ${t("addToCart")}</button>
+          <button class="small-action primary-mini" type="button" data-order-product="${escapeHtml(product.id)}" ${!inStock ? "disabled" : ""}>${inStock ? t("placeOrder") : t("outOfStockLabel")}</button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function renderDealsAndFeatured() {
+    const grid = $("#dealsFeaturedGrid");
+    if (!grid) return;
+    const eligible = products.filter(p => {
+      const b = businessFor(p.businessId);
+      return p.availability !== false && Number(p.stockQty ?? 25) > 0 && (!b || b.approved !== false);
+    });
+    const sorted = [...eligible].sort((a, b) => {
+      const aScore = (Number(a.discountPercent || 0) * 2) + (a.isFeatured ? 30 : 0) + (a.offerLabel ? 10 : 0);
+      const bScore = (Number(b.discountPercent || 0) * 2) + (b.isFeatured ? 30 : 0) + (b.offerLabel ? 10 : 0);
+      return bScore - aScore;
+    });
+    const list = sorted.slice(0, 4);
+    grid.innerHTML = list.length
+      ? list.map(p => renderProductCard(p)).join("")
+      : `<div class="empty-state"><strong>No active deals yet.</strong></div>`;
+  }
+
+  function renderNearbyVillageProducts() {
+    const grid = $("#nearbyProductsGrid");
+    if (!grid) return;
+    const eligible = products.filter(p => {
+      const b = businessFor(p.businessId);
+      return p.availability !== false && Number(p.stockQty ?? 25) > 0 && (!b || b.approved !== false);
+    });
+    const selected = activeVillage !== "all"
+      ? eligible.filter(p => (p.village || (businessFor(p.businessId)?.village || "")).toLowerCase() === activeVillage.toLowerCase())
+      : [];
+    const others = eligible.filter(p => !selected.includes(p));
+    const list = (selected.length ? [...selected, ...others] : eligible).slice(0, 4);
+    const sub = $("#nearbyVillageSubtitle");
+    if (sub) {
+      sub.textContent = activeVillage !== "all"
+        ? (language === "te"
+          ? `${activeVillage} మరియు సమీప గ్రామాలలో అందుబాటులో ఉన్న ఉత్పత్తులు`
+          : `Showing ${selected.length} products in ${activeVillage} and nearby villages`)
+        : t("nearbyVillagesSub");
+    }
+    grid.innerHTML = list.length
+      ? list.map(p => renderProductCard(p)).join("")
+      : `<div class="empty-state"><strong>No nearby products listed yet.</strong></div>`;
+  }
+
+  function renderRecentlyAddedProducts() {
+    const grid = $("#recentProductsGrid");
+    if (!grid) return;
+    const eligible = products.filter(p => {
+      const b = businessFor(p.businessId);
+      return p.availability !== false && (!b || b.approved !== false);
+    });
+    const recent = [...eligible].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 4);
+    grid.innerHTML = recent.length
+      ? recent.map(p => renderProductCard(p, language === "te" ? "కొత్తది" : "New")).join("")
+      : `<div class="empty-state"><strong>No recent arrivals yet.</strong></div>`;
+  }
+
+  function renderCommunityRequests() {
+    const catSelect = $("#reqCategory");
+    if (catSelect && catSelect.options.length === 0) {
+      catSelect.innerHTML = categories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(categoryLabel(c.name))}</option>`).join("");
+    }
+    if (currentUser) {
+      if ($("#reqName") && !$("#reqName").value) $("#reqName").value = currentUser.name || "";
+      if ($("#reqPhone") && !$("#reqPhone").value) $("#reqPhone").value = currentUser.phone || "";
+      if ($("#reqVillage") && !$("#reqVillage").value) $("#reqVillage").value = currentUser.village || "";
+    }
+    const listEl = $("#communityRequestsList");
+    if (!listEl) return;
+    if (!productRequests.length) {
+      listEl.innerHTML = `<div class="empty-state"><strong>${t("noProductRequestsYet")}</strong>${t("noProductRequestsHint")}</div>`;
+      return;
+    }
+    listEl.innerHTML = productRequests.slice(0, 6).map(req => `<article class="request-card community-req-card">
+      <div>
+        <strong>${escapeHtml(req.productName)} ${req.quantityNeeded ? `<small>(${escapeHtml(req.quantityNeeded)})</small>` : ""}</strong>
+        <span>⌖ ${escapeHtml(req.village)} · ${escapeHtml(categoryLabel(req.category))} · ${t("requestedByLabel")} ${escapeHtml(req.requesterName)}</span>
+        ${req.notes ? `<p class="req-note-line">${escapeHtml(req.notes)}</p>` : ""}
+        ${req.fulfilledByBusinessName ? `<small class="req-fulfilled-by">✓ ${escapeHtml(req.fulfilledByBusinessName)}</small>` : ""}
+      </div>
+      <span class="status-pill ${req.status === "Available Now" ? "status-delivered" : req.status === "Open" ? "pending" : ""}">${escapeHtml(req.status)}</span>
+    </article>`).join("");
   }
 
   function renderCategories() {
     const list = $("#categoryList");
     const categoryNames = language === "te" ? {
-      "All finds": "అన్ని", "Grocery": "కిరాణా దుకాణాలు", "Vegetables & Fruits": "కూరగాయలు & పండ్ల దుకాణాలు", "Agriculture": "వ్యవసాయ వ్యాపారాలు",
-      "Clothing": "బట్టల దుకాణాలు", "Handicrafts": "హస్తకళలు", "Electronics": "ఎలక్ట్రానిక్స్", "Home Services": "గృహ సేవలు",
+      "All finds": "అన్ని", "Grocery": "కిరాణా దుకాణాలు", "Vegetables & Fruits": "కూరగాయలు & పండ్లు", "Agriculture": "వ్యవసాయ వ్యాపారాలు",
+      "Clothing": "బట్టల దుకాణాలు", "Handicrafts": "గ్రామ హస్తకళలు", "Electronics": "ఎలక్ట్రానిక్స్", "Home Services": "గృహ సేవలు",
       "Tailoring": "టైలరింగ్ దుకాణాలు", "Local Food": "స్థానిక ఆహారం", "Mobile Shops": "మొబైల్ దుకాణాలు",
-      "Hardware Shops": "హార్డ్‌వేర్ దుకాణాలు", "Medical Stores": "మెడికల్ దుకాణాలు", "Bakeries": "బేకరీలు",
-      "Restaurants and Hotels": "రెస్టారెంట్లు & హోటళ్లు", "Beauty Parlours": "బ్యూటీ పార్లర్లు", "Salons": "సెలూన్లు",
-      "Furniture Shops": "ఫర్నిచర్ దుకాణాలు", "Repair Services": "రిపేర్ సేవలు", "Electricians": "ఎలక్ట్రీషియన్లు",
-      "Plumbers": "ప్లంబర్లు", "Carpenters": "వడ్రంగులు", "Dairy Businesses": "పాల వ్యాపారాలు",
+      "Hardware Shops": "టూల్స్ & హార్డ్‌వేర్", "Medical Stores": "మెడికల్ షాపులు", "Bakeries": "బేకరీ షాపులు",
+      "Furniture Shops": "ఫర్నిచర్ దుకాణాలు", "Repair Services": "రిపేర్ సేవలు", "Dairy Businesses": "డెయిరీ వ్యాపారాలు",
+      "Home & Kitchen": "ఇల్లు & వంటగది", "Beauty & Personal Care": "అందం & వ్యక్తిగత సంరక్షణ",
+      "Stationery & Books": "స్టేషనరీ & పుస్తకాలు", "Mobile Accessories": "మొబైల్ యాక్సెసరీలు",
+      "Sports & Fitness": "క్రీడలు & ఫిట్‌నెస్", "Footwear": "చెప్పులు & బూట్లు",
+      "Bags & Luggage": "బ్యాగులు & లగేజ్", "Pet Care": "పెంపుడు జంతువుల సంరక్షణ",
+      "Fashion Accessories": "ఫ్యాషన్ యాక్సెసరీలు", "Organic Products": "సేంద్రీయ ఉత్పత్తులు",
+      "Snacks & Beverages": "స్నాక్స్ & పానీయాలు", "Home Decor": "హోమ్ డెకర్",
+      "Electrical Products": "ఎలక్ట్రికల్ ఉత్పత్తులు", "Local Village Special Products": "స్థానిక గ్రామ ప్రత్యేక ఉత్పత్తులు",
       "Other Local Businesses": "ఇతర స్థానిక వ్యాపారాలు"
     } : {};
     list.innerHTML = `<button class="category-pill ${activeCategory === "all" ? "active" : ""}" data-category="all"><span>✳</span>${categoryNames["All finds"] || t("allFinds")}</button>` +
@@ -441,50 +959,59 @@
     const businessSelect = $("#businessCategoryFilter");
     businessSelect.innerHTML = `<option value="all">${t("allBusinessCategories")}</option>` + categories.map(category => `<option value="${escapeHtml(category.name)}">${escapeHtml(categoryNames[category.name] || category.label)}</option>`).join("");
     businessSelect.value = activeBusinessCategory;
+    renderCategoryShowcase();
+    renderVillageSelector();
   }
 
   function renderProducts() {
     const term = $("#productSearch").value.trim().toLowerCase();
     const category = $("#categoryFilter").value;
+    const villageVal = $("#villageFilter") ? $("#villageFilter").value : activeVillage;
     const sort = $("#sortFilter").value;
     let visible = products.filter(product => {
       const business = businessFor(product.businessId);
-      const searchable = `${product.name} ${product.category} ${product.village} ${business ? business.name : ""}`.toLowerCase();
-      return product.availability !== false && (!business || business.approved !== false) &&
-        (category === "all" || product.category === category) && (!term || searchable.includes(term));
+      const prodVillage = (product.village || (business && business.village) || "").trim();
+      const searchable = `${product.name} ${product.category} ${prodVillage} ${product.description || ""} ${business ? business.name : ""}`.toLowerCase();
+      return product.availability !== false && Number(product.stockQty ?? 25) > 0 && (!business || business.approved !== false) &&
+        (category === "all" || product.category === category) &&
+        (villageVal === "all" || prodVillage.toLowerCase() === villageVal.toLowerCase()) &&
+        (!term || searchable.includes(term));
     });
-    if (sort === "price-low") visible.sort((a, b) => Number(a.price) - Number(b.price));
-    if (sort === "price-high") visible.sort((a, b) => Number(b.price) - Number(a.price));
-    $("#resultCount").textContent = language === "te"
-      ? `మార్కెట్‌లో ${visible.length} ఉత్పత్తులు`
-      : `${visible.length} ${visible.length === 1 ? "find" : "finds"} in your market`;
-    const grid = $("#productGrid");
-    if (!visible.length) {
-      grid.innerHTML = `<div class="empty-state"><strong>${language === "te" ? "ఉత్పత్తులు కనుగొనబడలేదు." : "No finds just yet."}</strong>${language === "te" ? "మరో శోధన లేదా వర్గాన్ని ప్రయత్నించండి." : "Try another search or category — new local listings may be added soon."}</div>`;
-      return;
+    if (sort === "featured") {
+      visible.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0) || Number(b.discountPercent || 0) - Number(a.discountPercent || 0));
+    } else if (sort === "deals") {
+      visible.sort((a, b) => Number(b.discountPercent || 0) - Number(a.discountPercent || 0));
+    } else if (sort === "recent") {
+      visible.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } else if (sort === "price-low") {
+      visible.sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (sort === "price-high") {
+      visible.sort((a, b) => Number(b.price) - Number(a.price));
     }
-    grid.innerHTML = visible.map(product => {
-      const business = businessFor(product.businessId);
-      const saved = savedProducts.includes(product.id);
-      const deliveryTag = business ? deliveryBadgeText(business) : "";
-      return `<article class="product-card">
-        <div class="product-photo" data-open-product="${escapeHtml(product.id)}">
-          <img src="${escapeHtml(product.image || "")}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=75'">
-          ${deliveryTag ? `<span class="product-badge">${escapeHtml(deliveryTag)}</span>` : ""}
-          <button class="favorite-button ${saved ? "active" : ""}" data-save-product="${escapeHtml(product.id)}" aria-label="${saved ? "Remove saved product" : "Save product"}">${saved ? "♥" : "♡"}</button>
-        </div>
-        <div class="product-info">
-          <span class="product-category">${escapeHtml(categoryLabel(product.category))}</span>
-          <h3 data-open-product="${escapeHtml(product.id)}">${escapeHtml(product.name)}</h3>
-          <div class="product-meta"><span class="village">${escapeHtml(business ? business.name : "Local seller")}</span><span>⌖ ${escapeHtml(product.village || (business && business.village) || "")}</span></div>
-          <div class="product-price"><strong>${currency(product.price)}</strong><span>${escapeHtml(product.unit || "each")}</span></div>
-          <div class="product-card-actions">
-            <button class="small-action" type="button" data-add-to-cart="${escapeHtml(product.id)}">🛒 ${t("addToCart")}</button>
-            <button class="small-action primary-mini" type="button" data-order-product="${escapeHtml(product.id)}">${t("placeOrder")}</button>
-          </div>
-        </div>
-      </article>`;
-    }).join("");
+    const shown = visible.slice(0, homeProductsLimit);
+    $("#resultCount").textContent = language === "te"
+      ? `మార్కెట్‌లో ${visible.length} ఉత్పత్తులు (ఇప్పుడు ${shown.length})`
+      : `Showing ${shown.length} of ${visible.length} ${visible.length === 1 ? "find" : "finds"}`;
+    const grid = $("#productGrid");
+    const moreWrap = $("#homeLoadMoreWrap");
+    if (!visible.length) {
+      grid.innerHTML = `<div class="empty-state"><strong>${language === "te" ? "ఉత్పత్తులు కనుగొనబడలేదు." : "No finds just yet."}</strong>${language === "te" ? "దొరకని ఉత్పత్తిని కింద అభ్యర్థించండి." : "Cannot find what you need? Request it below and nearby sellers will stock it."} <div style="margin-top:10px"><button class="button button-primary button-small" type="button" data-prefill-request="${escapeHtml(term)}">+ ${t("requestUnavailableBtn")}</button></div></div>`;
+      if (moreWrap) moreWrap.innerHTML = "";
+    } else {
+      grid.innerHTML = shown.map(product => renderProductCard(product)).join("");
+      if (moreWrap) {
+        const remaining = visible.length - shown.length;
+        moreWrap.innerHTML = `
+          ${remaining > 0 ? `<button class="button button-cream" type="button" id="homeLoadMoreBtn">${t("loadMoreProductsBtn")} (${remaining} ${t("moreRemainingLabel")}) ↓</button>` : ""}
+          <button class="button button-primary" type="button" id="homeViewAllBtn">${t("viewAllProductsBtn")} (${products.filter(p => p.availability !== false).length}) →</button>
+        `;
+      }
+    }
+    renderDealsAndFeatured();
+    renderNearbyVillageProducts();
+    renderRecentlyAddedProducts();
+    renderCommunityRequests();
+    setupLoadMoreAutoScroll();
   }
 
   function renderBusinesses() {
@@ -502,7 +1029,7 @@
       <div class="business-photo"><img src="${escapeHtml(business.image || "")}" alt="${escapeHtml(business.name)}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=75'"><img class="business-owner-thumb" src="${escapeHtml(business.sellerPhoto || business.image || "")}" alt="${escapeHtml(business.owner || "Seller")}" loading="lazy"></div>
       <div class="business-card-content">
         <span class="business-category">${escapeHtml(categoryLabel(business.category))}</span>
-        <span class="sample-card-tag">${escapeHtml(deliveryBadgeText(business))}</span>
+        <span class="sample-card-tag">${business.approved !== false ? `✓ ${t("verifiedSellerBadge")} · ` : ""}${escapeHtml(deliveryBadgeText(business))}</span>
         <h3>${escapeHtml(business.name)}</h3>
         <p>${escapeHtml(business.description || "A local business in your community.")}</p>
         <div class="business-card-foot"><span>⌖ ${escapeHtml(business.village || "Your village")}</span><span class="rating">★ ${Number(business.rating || 5).toFixed(1)}</span></div>
@@ -616,8 +1143,6 @@
       $("#listBusinessButton")?.classList.add("hidden");
       $("#navSellerLogin")?.classList.add("hidden");
       $("#navDeliveryPartner")?.classList.add("hidden");
-      $("#demoModeButton")?.classList.add("hidden");
-      $("#mobileAuthLinks")?.classList.add("hidden");
       $("#headerDashboardBtn")?.classList.remove("hidden");
       $("#headerSignOutButton")?.classList.remove("hidden");
       chip.classList.remove("hidden");
@@ -640,8 +1165,6 @@
       $("#listBusinessButton")?.classList.remove("hidden");
       $("#navSellerLogin")?.classList.remove("hidden");
       $("#navDeliveryPartner")?.classList.remove("hidden");
-      $("#demoModeButton")?.classList.remove("hidden");
-      $("#mobileAuthLinks")?.classList.remove("hidden");
       $("#headerDashboardBtn")?.classList.add("hidden");
       $("#headerSignOutButton")?.classList.add("hidden");
       chip.classList.add("hidden");
@@ -846,7 +1369,7 @@
     document.body.style.overflow = "";
   }
 
-  function authModal(mode = "chooser", role = "customer") {
+  function authModal(mode = "chooser", role = "customer", prefillIdentity = "") {
     if (mode === "chooser") {
       openModal(`<div class="auth-chooser-heading">
         <div class="auth-chooser-copy">
@@ -911,23 +1434,7 @@
         <div><strong>${t("adminPortal")}</strong><span>${t("adminPortalDesc")}</span></div>
         <div class="demo-access-actions">
           <button class="small-action" type="button" data-auth-action="login" data-role="admin">${t("adminLogin")}</button>
-          <button class="small-action" type="button" data-demo-login="admin">${t("openAdminDemo")}</button>
         </div>
-      </div>
-      <div class="demo-access" style="margin-top:10px">
-        <div><strong>${t("quickDemoLogins")}</strong><span>Seller · Customer · Delivery Partner</span></div>
-        <div class="demo-access-actions">
-          <button class="small-action" type="button" data-demo-login="seller">${t("demoSellerBtn")}</button>
-          <button class="small-action" type="button" data-demo-login="customer">${t("demoCustomerBtn")}</button>
-          <button class="small-action" type="button" data-demo-login="delivery_partner">${t("demoPartnerBtn")}</button>
-        </div>
-      </div>
-      <div class="demo-credentials">
-        <strong>${t("demoCredsTitle")}</strong>
-        <span>Buyer: <code>buyer.demo</code> or <code>customer.demo@gramamarket.local</code> / <code>CustomerDemo123</code></span>
-        <span>Seller: <code>seller.demo</code> or <code>seller.demo@gramamarket.local</code> / <code>SellerDemo123</code></span>
-        <span>Delivery Partner: <code>partner.demo</code> or <code>partner.demo@gramamarket.local</code> / <code>PartnerDemo123</code></span>
-        <span>Admin: <code>admin.demo</code> or <code>admin.demo@gramamarket.local</code> / <code>AdminDemo123</code></span>
       </div>`);
       return;
     }
@@ -1003,32 +1510,47 @@
         <div class="form-hint" id="resetOtpHint"></div>
       </div>
       <div class="form-field"><label for="authPassword">New password * (at least 8 characters)</label><input id="authPassword" name="password" type="password" required minlength="8" autocomplete="new-password"></div>` : `
-      <div class="form-field"><label for="authIdentity">${language === "te" ? "యూజర్‌నేమ్ / ఇమెయిల్ / మొబైల్ *" : "Username, email, or mobile *"}</label><input id="authIdentity" name="identity" required autocomplete="username" placeholder="e.g., ${escapeHtml((DEMO_ACCOUNTS[role] && DEMO_ACCOUNTS[role].username) || "")}"></div>
+      <div class="form-field"><label for="authIdentity">${language === "te" ? "యూజర్‌నేమ్ / ఇమెయిల్ / మొబైల్ *" : "Username, email, or mobile *"}</label><input id="authIdentity" name="identity" required autocomplete="username" placeholder="e.g., ${escapeHtml((SAMPLE_ACCOUNTS[role] && SAMPLE_ACCOUNTS[role].username) || "")} (or email / mobile)"></div>
       <div class="form-field"><label for="authPassword">${language === "te" ? "పాస్‌వర్డ్ *" : "Password *"}</label><input id="authPassword" name="password" type="password" required autocomplete="current-password"></div>
       ${role !== "admin" ? `<button class="auth-forgot-link" type="button" id="forgotPasswordButton">Forgot password?</button>` : ""}`;
 
-    const roleDemo = DEMO_ACCOUNTS[role];
-    const demoBoxHtml = !signup && !forgot && roleDemo ? `
+    const roleSample = SAMPLE_ACCOUNTS[role];
+    const sampleBoxHtml = !signup && !forgot && roleSample ? `
       <div class="demo-role-box">
-        <div class="demo-role-head"><strong>🎭 ${t("demoCredsTitle")}</strong></div>
+        <div class="demo-role-head"><strong>Sample Login (${escapeHtml(roleSample.title)})</strong></div>
         <div class="demo-role-creds">
-          <span>Username / Email: <code>${escapeHtml(roleDemo.username)}</code> or <code>${escapeHtml(roleDemo.email)}</code></span>
-          <span>Password: <code>${escapeHtml(roleDemo.password)}</code></span>
+          <span>Username: <code>${escapeHtml(roleSample.username)}</code> · Email: <code>${escapeHtml(roleSample.email)}</code> · Mobile: <code>${escapeHtml(roleSample.phone)}</code></span>
+          <span>Password: <code>${escapeHtml(roleSample.password)}</code></span>
         </div>
         <div class="demo-role-actions">
-          <button class="small-action" type="button" id="fillDemoCredsBtn" data-role="${escapeHtml(role)}">${t("fillDemoCreds")}</button>
-          <button class="button button-primary button-small" type="button" data-demo-login="${escapeHtml(role)}">${t("instantDemoLogin")} →</button>
+          <button class="small-action" type="button" id="fillSampleCredsBtn" data-role="${escapeHtml(role)}">Fill Sample Login</button>
         </div>
+      </div>` : "";
+
+    const modeTabsHtml = !forgot && role !== "admin" ? `
+      <div class="auth-mode-tabs" role="tablist" aria-label="Account Mode">
+        <button type="button" class="auth-mode-tab ${!signup ? "active" : ""}" data-auth-action="login" data-role="${escapeHtml(role)}" role="tab" aria-selected="${!signup}">${escapeHtml(t("signIn"))}</button>
+        <button type="button" class="auth-mode-tab ${signup ? "active" : ""}" data-auth-action="register" data-role="${escapeHtml(role)}" role="tab" aria-selected="${signup}">${language === "te" ? "కొత్త ఖాతా" : "Create Account"}</button>
       </div>` : "";
 
     openModal(`<div class="eyebrow"><span class="eyebrow-line"></span> ${escapeHtml(roleName.toUpperCase())}</div>
       <h2 id="modalTitle">${signup ? `${roleName}` : forgot ? "Reset password" : `${roleName} ${t("signIn")}`}</h2>
+      ${modeTabsHtml}
       <p class="modal-lead">${signup ? (language === "te" ? "మీ వివరాలు నమోదు చేసి ఖాతాను సృష్టించండి." : "Register with your details to get started.") : forgot ? "Enter your identifier and choose a new password." : (language === "te" ? "మీ డ్యాష్‌బోర్డ్‌ను తెరవడానికి లాగిన్ అవ్వండి." : "Sign in to access your dashboard.")}</p>
       <div class="auth-error-banner hidden" id="authFormError" role="alert"></div>
       <form id="authForm" data-mode="${mode}" data-role="${role}">${fields}<button class="button button-primary form-submit" type="submit">${signup ? (language === "te" ? "ఖాతా సృష్టించండి" : "Create account") : forgot ? "Save new password" : t("signIn")} <span aria-hidden="true">→</span></button></form>
-      ${demoBoxHtml}
-      <p class="form-switch"><button type="button" id="authSwitch" data-role="${role}">${signup ? "Already registered? Sign in" : forgot ? "Back to sign in" : "All Roles & Demo Mode (Admin / Buyer / Seller / Partner)"}</button>
+      ${sampleBoxHtml}
+      <p class="form-switch"><button type="button" id="authSwitch" data-role="${role}">${signup ? "Already registered? Sign in" : forgot ? "Back to sign in" : "Switch Role (Buyer / Seller / Delivery Partner / Admin)"}</button>
       ${!signup && !forgot && role !== "admin" ? ` · <button type="button" id="authRegister" data-role="${role}">${language === "te" ? "కొత్త ఖాతా" : "Create account"}</button>` : ""}</p>`);
+
+    if (signup && prefillIdentity) {
+      const val = String(prefillIdentity).trim();
+      if (val.includes("@") && $("#authEmail")) {
+        $("#authEmail").value = val;
+      } else if (/^[0-9+() \-]{6,18}$/.test(val) && $("#authPhone")) {
+        $("#authPhone").value = val;
+      }
+    }
   }
 
   function requireRole(role, message) {
@@ -1044,16 +1566,23 @@
     return true;
   }
 
-  function setAuthError(message) {
+  function setAuthError(message, options = {}) {
     const errBox = $("#authFormError");
     if (!errBox) return;
     if (!message) {
-      errBox.textContent = "";
+      errBox.innerHTML = "";
       errBox.classList.add("hidden");
-    } else {
-      errBox.textContent = message;
-      errBox.classList.remove("hidden");
+      return;
     }
+    const showCreateTip = /no account found/i.test(message) && options.role && options.role !== "admin";
+    const createTipHtml = showCreateTip
+      ? `<div class="auth-error-tip">${language === "te" ? "కొత్తవారా? ఇంకా ఖాతా లేకపోతే కొత్త ఖాతా సృష్టించండి (మొబైల్ నంబర్ +91 లేకుండా కూడా పనిచేస్తుంది)." : "New user? Switch to Create Account if you haven't registered yet. Mobile login works with or without +91."}</div>
+         <div class="auth-error-actions">
+           <button class="button button-primary button-small" type="button" data-switch-register-role="${escapeHtml(options.role)}" data-prefill="${escapeHtml(options.identity || "")}">${language === "te" ? "కొత్త ఖాతా సృష్టించండి →" : "Create New Account →"}</button>
+         </div>`
+      : "";
+    errBox.innerHTML = `<div>${escapeHtml(message)}</div>${createTipHtml}`;
+    errBox.classList.remove("hidden");
   }
 
   async function performDemoLogin(role) {
@@ -1097,7 +1626,7 @@
       showDashboard(true);
       toast(`Welcome back, ${currentUser.name}.`);
     } catch (error) {
-      setAuthError(error.message || "Login failed. Check your credentials.");
+      setAuthError(error.message || "Login failed. Check your credentials.", { role, identity });
       toast(error.message, true);
     }
   }
@@ -1291,6 +1820,7 @@
       toast("Sign in to open your dashboard.", true);
       return;
     }
+    closeCategoryPage(false);
     $("#sellerProfile")?.classList.add("hidden");
     $("#dashboard").classList.remove("hidden");
     renderHeader();
@@ -1349,25 +1879,6 @@
     else if (role === "seller") renderSeller(content);
     else if (role === "delivery_partner") renderDeliveryPartner(content);
     else renderCustomer(content);
-
-    if (currentUser.isDemo) {
-      const demoBanner = document.createElement("div");
-      demoBanner.className = "demo-mode-banner";
-      demoBanner.innerHTML = `
-        <div class="demo-banner-copy">
-          <strong>🎭 ${t("demoModeBannerTitle")}</strong>
-          <span>${t("demoModeBannerDesc")}</span>
-        </div>
-        <div class="demo-banner-actions">
-          <button type="button" class="small-action ${role === "customer" ? "primary-mini" : ""}" data-demo-login="customer">${t("demoCustomerBtn")}</button>
-          <button type="button" class="small-action ${role === "seller" ? "primary-mini" : ""}" data-demo-login="seller">${t("demoSellerBtn")}</button>
-          <button type="button" class="small-action ${role === "delivery_partner" ? "primary-mini" : ""}" data-demo-login="delivery_partner">${t("demoPartnerBtn")}</button>
-          <button type="button" class="small-action ${role === "admin" ? "primary-mini" : ""}" data-demo-login="admin">${t("openAdminDemo")}</button>
-          <button type="button" class="small-action" id="resetDemoDataBtn">↻ ${t("resetDemoData")}</button>
-          <button type="button" class="small-action danger" id="demoBannerLogoutBtn">↪ ${t("headerLogout")}</button>
-        </div>`;
-      content.prepend(demoBanner);
-    }
   }
 
   function dashboardIdentity(label, heading, detail, photo, action) {
@@ -1386,16 +1897,12 @@
   }
 
   function normalizeStepStatus(status) {
-    if (["Order Confirmed", "Seller Confirmed", "Delivery Partner Assigned", "Delivery Accepted", "Delivery Partner Accepted"].includes(status)) {
-      return "Order Confirmed";
-    }
-    if (status === "Preparing" || status === "Preparing Order" || status === "Seller Preparing Order") {
-      return "Seller Preparing Order";
-    }
-    if (status === "Shipped / On the Way" || status === "Out for Delivery" || status === "On the Way") {
-      return "On the Way";
-    }
-    if (status === "COD Collected") return "Delivered";
+    if (status === "Order Confirmed" || status === "Seller Confirmed") return "Seller Confirmed";
+    if (status === "Seller Accepted") return "Order Placed";
+    if (status === "Delivery Partner Accepted" || status === "Delivery Accepted") return "Delivery Accepted";
+    if (status === "Preparing" || status === "Preparing Order") return "Seller Preparing Order";
+    if (status === "On the Way" || status === "Shipped / On the Way") return "Shipped / On the Way";
+    if (status === "Arriving Soon") return "Out for Delivery";
     if (status === "Rejected") return "Cancelled";
     return status;
   }
@@ -1690,24 +2197,23 @@
   function openDeliveryOtpModal(orderId) {
     const order = orders.find(o => o.id === orderId);
     if (!order) return;
-    const isOnline = order.paymentMethod === "online";
-    openModal(`<div class="eyebrow"><span class="eyebrow-line"></span> DELIVERY OTP VERIFICATION</div>
-      <h2 id="modalTitle">${t("verifyAndDeliverBtn")}</h2>
+    openModal(`<div class="eyebrow"><span class="eyebrow-line"></span> COD DELIVERY COMPLETION</div>
+      <h2 id="modalTitle">${t("markAsDeliveredBtn")}</h2>
       <p class="modal-lead">${escapeHtml(order.orderNumber)} · ${escapeHtml(order.customerName)} (${escapeHtml(order.customerPhone)})</p>
       <div class="cod-collect-callout">
-        <span>${isOnline ? "Payment Status" : t("codAmountLabel")}</span>
-        <strong>${isOnline ? "💳 Online Paid ✓" : currency(order.totalPrice)}</strong>
-        <small>${isOnline ? "Already paid online — do not collect cash from customer." : "Collect this exact cash amount before completing delivery."}</small>
+        <span>${t("codAmountLabel")}</span>
+        <strong>${currency(order.totalPrice)}</strong>
+        <small>Collect this exact cash amount before completing delivery.</small>
       </div>
       <form id="deliveryOtpForm" data-order-id="${escapeHtml(orderId)}">
-        ${!isOnline ? `<div class="form-field">
-          <label class="checkbox-pill"><input type="checkbox" id="codCollectedCheck" name="codCollected" checked required> I have collected ${currency(order.totalPrice)} cash (COD) from the customer</label>
-        </div>` : ""}
         <div class="form-field">
-          <label for="deliveryOtpInput">${t("enterDeliveryOtpPrompt")} *</label>
-          <input id="deliveryOtpInput" name="deliveryOtp" required maxlength="6" inputmode="numeric" placeholder="4-digit OTP from buyer">
+          <label class="checkbox-pill"><input type="checkbox" id="codCollectedCheck" name="codCollected" checked required> I have collected ${currency(order.totalPrice)} cash (COD) from the customer</label>
         </div>
-        <button class="button button-primary form-submit" type="submit">${t("verifyAndDeliverBtn")} ✓</button>
+        <div class="form-field">
+          <label for="deliveryOtpInput">${t("enterDeliveryOtpPrompt")} (optional)</label>
+          <input id="deliveryOtpInput" name="deliveryOtp" maxlength="6" inputmode="numeric" placeholder="Optional 4-digit OTP">
+        </div>
+        <button class="button button-primary form-submit" type="submit">${t("markAsDeliveredBtn")} & ${t("codCollectedBadge")} ✓</button>
       </form>`);
   }
 
@@ -1720,7 +2226,10 @@
   function renderOrderTimelineSteps(order) {
     if (order.orderType === "inquiry") return "";
     const steps = order.deliveryOption === "self_pickup" ? SELF_PICKUP_STEPS : HOME_DELIVERY_STEPS;
-    const normalized = normalizeStepStatus(order.status);
+    let normalized = normalizeStepStatus(order.status);
+    if (order.deliveryOption !== "self_pickup" && (normalized === "Seller Preparing Order" || normalized === "Ready for Pickup")) {
+      normalized = order.deliveryPartnerId ? "Delivery Partner Assigned" : "Seller Confirmed";
+    }
     const isStopped = normalized === "Cancelled" || normalized === "Delivery Failed";
     const currentIndex = steps.indexOf(normalized);
 
@@ -1902,12 +2411,20 @@
       ${closedOrders.length ? `<div class="dashboard-toolbar" style="margin-top:28px"><h3>${t("completedOrdersSection")}</h3><span class="result-count">${closedOrders.length}</span></div><div class="orders-stack">${closedOrders.map(renderSellerOrderCard).join("")}</div>` : ""}
 
       <div class="dashboard-toolbar" style="margin-top:30px"><h3>Your products</h3><button class="button button-primary button-small" id="addProductButton">＋ Add a product</button></div>
-      ${sellerProducts.length ? `<table class="dashboard-table"><thead><tr><th>Product</th><th>Price</th><th>Availability</th><th>Actions</th></tr></thead><tbody>${sellerProducts.map(product => `<tr><td>${escapeHtml(product.name)}</td><td>${currency(product.price)} / ${escapeHtml(product.unit || "each")}</td><td><span class="status-pill ${product.availability === false ? "pending" : ""}">${product.availability === false ? "Unavailable" : "Available"}</span></td><td><div class="table-actions"><button class="small-action" data-edit-product="${escapeHtml(product.id)}">Edit</button><button class="small-action" data-toggle-availability="${escapeHtml(product.id)}">${product.availability === false ? "Enable" : "Pause"}</button><button class="small-action danger" data-delete-product="${escapeHtml(product.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table>` : `<div class="empty-state"><strong>No products listed yet.</strong></div>`}
+      ${sellerProducts.length ? `<table class="dashboard-table"><thead><tr><th>Product</th><th>Price &amp; Offers</th><th>Stock</th><th>Availability</th><th>Actions</th></tr></thead><tbody>${sellerProducts.map(product => `<tr><td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured ? ' <span class="status-pill status-active">Featured</span>' : ""}<br><small>⌖ ${escapeHtml(product.village || business.village || "")}</small></td><td>${currency(product.price)} / ${escapeHtml(product.unit || "each")}${product.discountPercent > 0 ? `<br><small class="offer-mini-tag">${product.discountPercent}% OFF${product.offerLabel ? ` · ${escapeHtml(product.offerLabel)}` : ""}</small>` : (product.offerLabel ? `<br><small class="offer-mini-tag">${escapeHtml(product.offerLabel)}</small>` : "")}</td><td><strong>${Number(product.stockQty ?? 25)}</strong></td><td><span class="status-pill ${product.availability === false ? "pending" : ""}">${product.availability === false ? "Unavailable" : "Available"}</span></td><td><div class="table-actions"><button class="small-action" data-edit-product="${escapeHtml(product.id)}">Edit / Offer</button><button class="small-action" data-toggle-availability="${escapeHtml(product.id)}">${product.availability === false ? "Enable" : "Pause"}</button><button class="small-action danger" data-delete-product="${escapeHtml(product.id)}">Delete</button></div></td></tr>`).join("")}</tbody></table>` : `<div class="empty-state"><strong>No products listed yet.</strong></div>`}
+
+      ${(() => {
+        const matchingReqs = productRequests.filter(r => r.category === business.category || (r.village && business.village && r.village.toLowerCase() === business.village.toLowerCase()));
+        return matchingReqs.length ? `<div class="dashboard-toolbar" style="margin-top:28px"><h3>${t("communityRequestsTitle")} (${matchingReqs.length})</h3></div>${matchingReqs.map(req => `<div class="request-card"><div><strong>${escapeHtml(req.productName)} ${req.quantityNeeded ? `(${escapeHtml(req.quantityNeeded)})` : ""}</strong><span>⌖ ${escapeHtml(req.village)} · ${escapeHtml(req.requesterName)}${req.requesterPhone ? ` (${escapeHtml(req.requesterPhone)})` : ""}${req.notes ? ` · ${escapeHtml(req.notes)}` : ""}</span></div><div class="table-actions"><span class="status-pill ${req.status === "Available Now" ? "status-delivered" : "pending"}">${escapeHtml(req.status)}</span>${req.status !== "Available Now" ? `<button class="small-action primary-mini" type="button" data-fulfill-request="${escapeHtml(req.id)}">✓ ${t("markAvailableNowBtn")}</button>` : ""}</div></div>`).join("")}` : "";
+      })()}
 
       ${inquiries.length ? `<div class="dashboard-toolbar" style="margin-top:28px"><h3>Customer messages</h3></div>${inquiries.map(req => `<div class="request-card"><div><strong>${escapeHtml(req.customerName)} · ${escapeHtml(req.customerPhone)}</strong><span>${escapeHtml(req.message)}</span></div><span class="status-pill">${formatDateTime(req.createdAt)}</span></div>`).join("")}` : ""}
 
       <div class="dashboard-toolbar" style="margin-top:28px"><h3>Customer reviews</h3></div>
-      ${sellerReviews.length ? sellerReviews.map(review => `<div class="request-card"><div><strong>${escapeHtml(review.name)} · ${"★".repeat(Number(review.rating))}</strong><span>${escapeHtml(review.text)}</span></div></div>`).join("") : `<div class="empty-state"><strong>No customer reviews yet.</strong></div>`}`;
+      ${sellerReviews.length ? sellerReviews.map(review => {
+        const revProd = review.productId ? products.find(p => p.id === review.productId) : null;
+        return `<div class="request-card"><div><strong>${escapeHtml(review.name)} · ${"★".repeat(Number(review.rating))}${revProd ? ` · <small>${escapeHtml(revProd.name)}</small>` : ""}</strong><span>${escapeHtml(review.text)}</span></div><span class="status-pill">${formatDateTime(review.createdAt)}</span></div>`;
+      }).join("") : `<div class="empty-state"><strong>No customer reviews yet.</strong></div>`}`;
   }
 
   function renderPartnerOrderCard(order, mode) {
@@ -1982,9 +2499,9 @@
         ` : isActive ? `
           <span class="partner-status-prompt">${t("updateOrderStatus")}:</span>
           <button class="button ${order.status === "Picked Up" ? "button-primary" : "button-outline"} button-small" type="button" data-partner-status="Picked Up" data-order-id="${escapeHtml(order.id)}">📦 ${t("markPickedUp")}</button>
-          <button class="button ${order.status === "On the Way" || order.status === "Out for Delivery" || order.status === "Shipped / On the Way" ? "button-primary" : "button-outline"} button-small" type="button" data-partner-status="On the Way" data-order-id="${escapeHtml(order.id)}">🛵 ${t("markOnTheWay")}</button>
-          <button class="button ${order.status === "Arriving Soon" ? "button-primary" : "button-outline"} button-small" type="button" data-partner-status="Arriving Soon" data-order-id="${escapeHtml(order.id)}">⏱ ${t("markArrivingSoon")}</button>
-          <button class="button button-primary button-small" type="button" data-partner-status="Delivered" data-order-id="${escapeHtml(order.id)}">✓ ${t("markDelivered")}</button>
+          <button class="button ${order.status === "Shipped / On the Way" || order.status === "On the Way" ? "button-primary" : "button-outline"} button-small" type="button" data-partner-status="Shipped / On the Way" data-order-id="${escapeHtml(order.id)}">🚚 ${t("markShippedBtn")}</button>
+          <button class="button ${order.status === "Out for Delivery" || order.status === "Arriving Soon" ? "button-primary" : "button-outline"} button-small" type="button" data-partner-status="Out for Delivery" data-order-id="${escapeHtml(order.id)}">🛵 ${t("markOutForDelivery")}</button>
+          <button class="button button-primary button-small" type="button" data-partner-status="Delivered" data-order-id="${escapeHtml(order.id)}">✓ ${t("markAsDeliveredBtn")}</button>
           <button class="small-action danger" type="button" data-partner-fail="${escapeHtml(order.id)}">✕ ${t("markDeliveryFailed")}</button>
         ` : `<span class="form-hint">${order.deliveryFailureReason ? `${tStatus(order.status)}: ${escapeHtml(order.deliveryFailureReason)}` : tStatus(order.status)}</span>`}
       </div>
@@ -1993,9 +2510,11 @@
 
   function renderDeliveryPartner(content) {
     const newRequests = orders.filter(o =>
-      o.deliveryPartnerId === currentUser.id &&
       !isClosedOrder(o.status) &&
-      o.partnerAcceptance === "pending"
+      (
+        (o.deliveryPartnerId === currentUser.id && o.partnerAcceptance === "pending") ||
+        (!o.deliveryPartnerId && o.deliveryRequest && o.deliveryRequest.requestStatus === "open")
+      )
     );
     const activeDeliveries = orders.filter(o =>
       o.deliveryPartnerId === currentUser.id &&
@@ -2062,6 +2581,7 @@
       ${renderPriceSummaryLine(order)}
       ${compact ? `<div class="action-row" style="margin-top:10px">
         <button class="button button-outline button-small" type="button" data-track-order="${escapeHtml(order.id)}">📍 ${t("buyerNavTrack")}</button>
+        <button class="small-action primary-mini" type="button" data-reorder-order="${escapeHtml(order.id)}">↻ ${t("reorderBtn")}</button>
         ${order.deliveryOption === "home_delivery" && order.deliveryOtp && !isCompletedOrder(order.status) ? `<span class="otp-pill-inline">${t("deliveryOtpLabel")}: <strong>${escapeHtml(order.deliveryOtp)}</strong></span>` : ""}
       </div>` : `
         ${renderOrderTimelineSteps(order)}
@@ -2113,26 +2633,7 @@
   }
 
   function renderBuyerProductCard(product) {
-    const business = businessFor(product.businessId);
-    const saved = savedProducts.includes(product.id);
-    const deliveryTag = business ? deliveryBadgeText(business) : "";
-    return `<article class="product-card">
-      <div class="product-photo" data-open-product="${escapeHtml(product.id)}">
-        <img src="${escapeHtml(product.image || "")}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=75'">
-        ${deliveryTag ? `<span class="product-badge">${escapeHtml(deliveryTag)}</span>` : ""}
-        <button class="favorite-button ${saved ? "active" : ""}" data-save-product="${escapeHtml(product.id)}" aria-label="${saved ? "Remove saved product" : "Save product"}">${saved ? "♥" : "♡"}</button>
-      </div>
-      <div class="product-info">
-        <span class="product-category">${escapeHtml(categoryLabel(product.category))}</span>
-        <h3 data-open-product="${escapeHtml(product.id)}">${escapeHtml(product.name)}</h3>
-        <div class="product-meta"><span class="village">${escapeHtml(business ? business.name : "Local seller")}</span><span>⌖ ${escapeHtml(product.village || (business && business.village) || "")}</span></div>
-        <div class="product-price"><strong>${currency(product.price)}</strong><span>${escapeHtml(product.unit || "each")}</span></div>
-        <div class="product-card-actions">
-          <button class="small-action" type="button" data-add-to-cart="${escapeHtml(product.id)}">🛒 ${t("addToCart")}</button>
-          <button class="small-action primary-mini" type="button" data-order-product="${escapeHtml(product.id)}">${t("placeOrder")}</button>
-        </div>
-      </div>
-    </article>`;
+    return renderProductCard(product);
   }
 
   function renderCustomer(content) {
@@ -2190,23 +2691,31 @@
         <div class="business-grid">${nearby.slice(0, 3).map(business => `<article class="business-card" data-open-business="${escapeHtml(business.id)}"><div class="business-photo"><img src="${escapeHtml(business.image)}" alt="${escapeHtml(business.name)}"><img class="business-owner-thumb" src="${escapeHtml(business.sellerPhoto || business.image)}" alt="${escapeHtml(business.owner || "Seller")}"></div><div class="business-card-content"><span class="business-category">${escapeHtml(categoryLabel(business.category))}</span><h3>${escapeHtml(business.name)}</h3><p>${escapeHtml(business.village)}</p><div class="business-card-foot"><span>⌖ ${escapeHtml(business.village)}</span><span class="rating">★ ${Number(business.rating || 5).toFixed(1)}</span></div></div></article>`).join("")}</div>` : ""}`;
     } else if (buyerTab === "browse" || buyerTab === "search") {
       const term = buyerSearchQuery.trim().toLowerCase();
+      const buyerVillages = [...new Set(products.map(p => (p.village || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
       let visible = products.filter(product => {
         const business = businessFor(product.businessId);
-        const searchable = `${product.name} ${product.category} ${product.village} ${business ? business.name : ""}`.toLowerCase();
+        const prodVillage = (product.village || (business && business.village) || "").trim();
+        const searchable = `${product.name} ${product.category} ${prodVillage} ${business ? business.name : ""}`.toLowerCase();
         return product.availability !== false && (!business || business.approved !== false) &&
-          (buyerCategoryFilter === "all" || product.category === buyerCategoryFilter) && (!term || searchable.includes(term));
+          (buyerCategoryFilter === "all" || product.category === buyerCategoryFilter) &&
+          (buyerVillageFilter === "all" || prodVillage.toLowerCase() === buyerVillageFilter.toLowerCase()) &&
+          (!term || searchable.includes(term));
       });
+      if (buyerSortFilter === "featured") visible.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
+      if (buyerSortFilter === "deals") visible.sort((a, b) => Number(b.discountPercent || 0) - Number(a.discountPercent || 0));
+      if (buyerSortFilter === "recent") visible.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       if (buyerSortFilter === "price-low") visible.sort((a, b) => Number(a.price) - Number(b.price));
       if (buyerSortFilter === "price-high") visible.sort((a, b) => Number(b.price) - Number(a.price));
       tabBody = `
         <div class="panel-card" style="margin-bottom:18px">
           <div class="toolbar-controls" style="flex-wrap:wrap">
-            <div class="inline-search" style="flex:1;min-width:200px"><span aria-hidden="true">⌕</span><input id="buyerProductSearch" type="search" value="${escapeHtml(buyerSearchQuery)}" placeholder="${t("searchMarketPlaceholder")}"></div>
+            <div class="inline-search" style="flex:1;min-width:200px"><span aria-hidden="true">⌕</span><input id="buyerProductSearch" type="search" value="${escapeHtml(buyerSearchQuery)}" placeholder="${t("searchMarketPlaceholder")}"><button class="voice-search-btn mini" id="buyerVoiceBtn" type="button" aria-label="Voice search">🎙</button></div>
+            <select id="buyerVillageSelect"><option value="all">${t("allVillagesOption")}</option>${buyerVillages.map(v => `<option value="${escapeHtml(v)}" ${buyerVillageFilter === v ? "selected" : ""}>${escapeHtml(v)}</option>`).join("")}</select>
             <select id="buyerCategorySelect"><option value="all">${t("allCategories")}</option>${categories.map(c => `<option value="${escapeHtml(c.name)}" ${buyerCategoryFilter === c.name ? "selected" : ""}>${escapeHtml(c.label)}</option>`).join("")}</select>
-            <select id="buyerSortSelect"><option value="featured" ${buyerSortFilter === "featured" ? "selected" : ""}>${t("sortFeatured")}</option><option value="price-low" ${buyerSortFilter === "price-low" ? "selected" : ""}>${t("sortPriceLow")}</option><option value="price-high" ${buyerSortFilter === "price-high" ? "selected" : ""}>${t("sortPriceHigh")}</option></select>
+            <select id="buyerSortSelect"><option value="featured" ${buyerSortFilter === "featured" ? "selected" : ""}>${t("sortFeatured")}</option><option value="deals" ${buyerSortFilter === "deals" ? "selected" : ""}>${t("sortDeals")}</option><option value="recent" ${buyerSortFilter === "recent" ? "selected" : ""}>${t("sortRecent")}</option><option value="price-low" ${buyerSortFilter === "price-low" ? "selected" : ""}>${t("sortPriceLow")}</option><option value="price-high" ${buyerSortFilter === "price-high" ? "selected" : ""}>${t("sortPriceHigh")}</option></select>
           </div>
         </div>
-        <div class="product-grid">${visible.length ? visible.map(renderBuyerProductCard).join("") : `<div class="empty-state"><strong>No products match your search.</strong></div>`}</div>`;
+        <div class="product-grid">${visible.length ? visible.map(renderBuyerProductCard).join("") : `<div class="empty-state"><strong>No products match your search.</strong><br><button class="button button-primary button-small" style="margin-top:10px" type="button" data-prefill-request="${escapeHtml(buyerSearchQuery)}">+ ${t("requestUnavailableBtn")}</button></div>`}</div>`;
     } else if (buyerTab === "categories") {
       tabBody = `
         <div class="dashboard-toolbar"><h3>${t("buyerNavCategories")}</h3></div>
@@ -2290,13 +2799,7 @@
                 <span class="form-hint" id="cartGpsStatus">Optional: improves live map routing accuracy.</span>
               </div>
             </div>
-            <div class="form-field"><label>${t("paymentMethodLabel")} *</label>
-              <div class="delivery-option-cards">
-                <label class="delivery-option-card selected"><input type="radio" name="paymentMethod" value="cod" checked><div><strong>💵 ${t("codOption")}</strong><span>${t("codDesc")}</span></div></label>
-                <label class="delivery-option-card"><input type="radio" name="paymentMethod" value="online"><div><strong>💳 ${t("onlinePayOption")}</strong><span>${t("onlinePayDesc")}</span></div></label>
-              </div>
-            </div>
-            ${renderOnlinePayPanelHtml("cartOnlinePaymentFields", "cartUpi")}
+            ${renderPaymentMethodSelectorHtml("cartOnlinePaymentFields", "cartUpiId")}
             <div class="checkout-price-box" id="cartPriceSummary" data-subtotal="${itemsSubtotal}" data-home-fee="${totalDeliveryHome}">
               <div class="checkout-price-row"><span>${t("productPrice")}</span><strong>${currency(itemsSubtotal)}</strong></div>
               <div class="checkout-price-row"><span>${t("deliveryCharge")}</span><strong id="cartFeeDisplay">${currency(totalDeliveryHome)}</strong></div>
@@ -2359,14 +2862,19 @@
       tabBody = `
         <div class="panel-card" style="margin-bottom:20px">
           <h3>${t("buyerNavHelp")}</h3>
-          <p class="form-hint">Need help with an order, delivery partner, or payment? Submit a support request below and our team will assist you.</p>
+          <p class="form-hint">Need help with an order, delivery partner, or payment? Reach us directly at <a href="mailto:connectmarket@gmail.com"><strong>connectmarket@gmail.com</strong></a> or <a href="tel:+916304760018"><strong>6304760018</strong></a>, or submit a support request below.</p>
           <form id="buyerSupportForm" class="form-grid" style="margin-top:12px">
             <div class="form-field full"><label>Subject *</label><input name="subject" required placeholder="e.g., Order delivery time, Payment question"></div>
             <div class="form-field full"><label>Message *</label><textarea name="message" required placeholder="Describe your issue or order number..."></textarea></div>
             <div class="form-field full"><button class="button button-primary button-small" type="submit">Submit Support Request</button></div>
           </form>
         </div>
-        ${supportTickets.length ? `<div class="dashboard-toolbar"><h3>Your Support Requests</h3></div>${supportTickets.map(tk => `<div class="request-card"><div><strong>${escapeHtml(tk.subject)}</strong><span>${escapeHtml(tk.message)} · ${formatDateTime(tk.createdAt)}</span></div><span class="status-pill">${escapeHtml(tk.status)}</span></div>`).join("")}` : ""}`;
+        <div class="dashboard-toolbar"><h3>${t("myProductRequestsTitle")}</h3><button class="small-action primary-mini" type="button" data-prefill-request="">+ ${t("requestUnavailableBtn")}</button></div>
+        ${(() => {
+          const mine = productRequests.filter(r => r.userId === currentUser.id);
+          return mine.length ? mine.map(req => `<div class="request-card"><div><strong>${escapeHtml(req.productName)} ${req.quantityNeeded ? `(${escapeHtml(req.quantityNeeded)})` : ""}</strong><span>⌖ ${escapeHtml(req.village)} · ${escapeHtml(categoryLabel(req.category))}${req.fulfilledByBusinessName ? ` · ✓ ${escapeHtml(req.fulfilledByBusinessName)}` : ""}</span></div><span class="status-pill ${req.status === "Available Now" ? "status-delivered" : "pending"}">${escapeHtml(req.status)}</span></div>`).join("") : `<div class="empty-state" style="margin-bottom:18px"><strong>${t("noProductRequestsYet")}</strong></div>`;
+        })()}
+        ${supportTickets.length ? `<div class="dashboard-toolbar" style="margin-top:18px"><h3>Your Support Requests</h3></div>${supportTickets.map(tk => `<div class="request-card"><div><strong>${escapeHtml(tk.subject)}</strong><span>${escapeHtml(tk.message)} · ${formatDateTime(tk.createdAt)}</span></div><span class="status-pill">${escapeHtml(tk.status)}</span></div>`).join("")}` : ""}`;
     }
 
     content.innerHTML = `${profileHeader}${buyerNavHtml}<div class="buyer-tab-panel">${tabBody}</div>`;
@@ -2620,19 +3128,39 @@
     const favorite = favorites.includes(business.id);
     const saved = savedProducts.includes(product.id);
     const sellerProducts = products.filter(item => item.businessId === business.id && item.availability !== false);
-    const reviewList = reviews.filter(review => review.businessId === business.id);
+    const prodReviews = reviews.filter(r => r.productId === product.id);
+    const shopReviews = reviews.filter(r => r.businessId === business.id && !r.productId);
+    const stockQty = product.stockQty === undefined || product.stockQty === null ? 25 : Number(product.stockQty);
+    const inStock = product.availability !== false && stockQty > 0;
+    const ratingInfo = productRatingSummary(product.id);
     openModal(`<div class="eyebrow"><span class="eyebrow-line"></span> ${escapeHtml(categoryLabel(product.category))}</div><h2 id="modalTitle">${escapeHtml(product.name)}</h2>
       <img class="detail-image" src="${escapeHtml(product.image || business.image)}" alt="${escapeHtml(product.name)}">
-      <div class="detail-meta"><span>${currency(product.price)} / ${escapeHtml(product.unit || "each")}</span><span>${escapeHtml(business.name)}</span><span>⌖ ${escapeHtml(business.village)}</span><span class="status-pill">${escapeHtml(deliveryBadgeText(business))}</span></div>
+      <div class="detail-meta">
+        <span><strong>${currency(product.price)}</strong>${product.originalPrice > product.price ? ` <del class="mrp-price">${currency(product.originalPrice)}</del>` : ""} / ${escapeHtml(product.unit || "each")}</span>
+        ${product.discountPercent > 0 ? `<span class="status-pill status-delivered">${product.discountPercent}% OFF</span>` : ""}
+        <span>${escapeHtml(business.name)} ✓</span>
+        <span>⌖ ${escapeHtml(product.village || business.village)}</span>
+        <span class="status-pill">${inStock ? `${t("inStockLabel")} (${stockQty})` : t("outOfStockLabel")}</span>
+        <span class="status-pill">${escapeHtml(deliveryBadgeText(business))}</span>
+      </div>
       <p class="detail-description">${escapeHtml(product.description || business.description)}</p>
       <div class="detail-actions">
-        <button class="button button-primary" data-order-product="${escapeHtml(product.id)}">${t("placeOrder")} <span aria-hidden="true">→</span></button>
-        <button class="button button-outline" data-add-to-cart="${escapeHtml(product.id)}">🛒 ${t("addToCart")}</button>
+        <button class="button button-primary" data-order-product="${escapeHtml(product.id)}" ${!inStock ? "disabled" : ""}>${inStock ? t("placeOrder") : t("outOfStockLabel")} <span aria-hidden="true">→</span></button>
+        <button class="button button-outline" data-add-to-cart="${escapeHtml(product.id)}" ${!inStock ? "disabled" : ""}>🛒 ${t("addToCart")}</button>
         <button class="button button-outline" data-contact-business="${escapeHtml(business.id)}">Message seller</button>
-        <button class="button button-outline" data-save-product="${escapeHtml(product.id)}">${saved ? "♥ Product saved" : "♡ Save product"}</button>
+        <button class="button button-outline" data-save-product="${escapeHtml(product.id)}">${saved ? "♥ Wishlist saved" : "♡ Add to Wishlist"}</button>
         <button class="button button-outline" data-favorite="${escapeHtml(business.id)}">${favorite ? "♥ Shop saved" : "♡ Save shop"}</button>
       </div>
-      <div class="detail-list"><h3>More from ${escapeHtml(business.name)}</h3>${sellerProducts.slice(0, 4).map(item => `<div class="detail-list-item"><span>${escapeHtml(item.name)}</span><strong>${currency(item.price)}</strong></div>`).join("")}${reviewList.length ? `<h3 style="margin-top:18px">Community reviews</h3>${reviewList.map(review => `<div class="detail-list-item"><span>${escapeHtml(review.name)} · ${"★".repeat(Number(review.rating))}<br>${escapeHtml(review.text)}</span></div>`).join("")}` : ""}<button class="small-action" style="margin-top:13px" data-review-business="${escapeHtml(business.id)}">Leave a review</button></div>`);
+      <div class="detail-list">
+        <h3>Product reviews ${ratingInfo.count ? `(★ ${ratingInfo.avg.toFixed(1)} · ${ratingInfo.count})` : ""}</h3>
+        ${prodReviews.length ? prodReviews.map(review => `<div class="detail-list-item"><span><strong>${escapeHtml(review.name)}</strong> · ${"★".repeat(Number(review.rating))}<br>${escapeHtml(review.text)}</span></div>`).join("") : `<p class="form-hint">No reviews for this product yet. Be the first to review it!</p>`}
+        <div class="action-row" style="margin-top:10px;margin-bottom:14px">
+          <button class="small-action primary-mini" type="button" data-review-product="${escapeHtml(product.id)}">★ Review this product</button>
+          <button class="small-action" type="button" data-review-business="${escapeHtml(business.id)}">Review seller shop</button>
+        </div>
+        <h3>More from ${escapeHtml(business.name)}</h3>${sellerProducts.slice(0, 4).map(item => `<div class="detail-list-item"><span>${escapeHtml(item.name)}</span><strong>${currency(item.price)}</strong></div>`).join("")}
+        ${shopReviews.length ? `<h3 style="margin-top:18px">Seller shop reviews</h3>${shopReviews.slice(0, 3).map(review => `<div class="detail-list-item"><span>${escapeHtml(review.name)} · ${"★".repeat(Number(review.rating))}<br>${escapeHtml(review.text)}</span></div>`).join("")}` : ""}
+      </div>`);
   }
 
   function checkoutModal(product, business) {
@@ -2690,14 +3218,7 @@
           ${business.openingTime && business.closingTime ? `<br><span>Hours: ${escapeHtml(business.openingTime)} – ${escapeHtml(business.closingTime)}</span>` : ""}
         </div>
 
-        <div class="form-field">
-          <label>${t("paymentMethodLabel")} *</label>
-          <div class="delivery-option-cards">
-            <label class="delivery-option-card selected"><input type="radio" name="paymentMethod" value="cod" checked><div><strong>💵 ${t("codOption")}</strong><span>${t("codDesc")}</span></div></label>
-            <label class="delivery-option-card"><input type="radio" name="paymentMethod" value="online"><div><strong>💳 ${t("onlinePayOption")}</strong><span>${t("onlinePayDesc")}</span></div></label>
-          </div>
-        </div>
-        ${renderOnlinePayPanelHtml("onlinePaymentFields", "checkoutUpi")}
+        ${renderPaymentMethodSelectorHtml("onlinePaymentFields", "checkoutUpiId")}
 
         <div class="form-field"><label for="checkoutMessage">${t("messageToSeller")}</label><input id="checkoutMessage" name="message" maxlength="250"></div>
 
@@ -2750,10 +3271,10 @@
       </form>`);
   }
 
-  function reviewModal(business) {
+  function reviewModal(business, product = null) {
     if (!requireRole("customer", "Sign in as a customer to leave a review.")) return;
-    openModal(`<div class="eyebrow"><span class="eyebrow-line"></span> SHARE YOUR EXPERIENCE</div><h2 id="modalTitle">Review ${escapeHtml(business.name)}.</h2>
-      <form id="reviewForm" data-business-id="${escapeHtml(business.id)}">
+    openModal(`<div class="eyebrow"><span class="eyebrow-line"></span> SHARE YOUR EXPERIENCE</div><h2 id="modalTitle">${product ? `Review ${escapeHtml(product.name)}` : `Review ${escapeHtml(business.name)}.`}</h2>
+      <form id="reviewForm" data-business-id="${escapeHtml(business.id)}" data-product-id="${product ? escapeHtml(product.id) : ""}">
         <div class="form-field"><label for="reviewRating">Rating *</label><select id="reviewRating" name="rating" required><option value="5">★★★★★ — Loved it</option><option value="4">★★★★ — Great</option><option value="3">★★★ — Good</option><option value="2">★★ — Could be better</option><option value="1">★ — Poor</option></select></div>
         <div class="form-field"><label for="reviewText">Your review *</label><textarea id="reviewText" name="text" required maxlength="400"></textarea></div>
         <button class="button button-primary form-submit" type="submit">Submit review</button>
@@ -2768,14 +3289,19 @@
       return;
     }
     const edit = Boolean(product);
-    openModal(`<div class="eyebrow"><span class="eyebrow-line"></span> YOUR SHOP, YOUR STORY</div><h2 id="modalTitle">${edit ? "Edit this product." : "Add a product."}</h2>
+    openModal(`<div class="eyebrow"><span class="eyebrow-line"></span> YOUR SHOP, YOUR STORY</div><h2 id="modalTitle">${edit ? "Edit product & offers." : "Add a product."}</h2>
       <form id="productForm" data-product-id="${edit ? escapeHtml(product.id) : ""}">
         <div class="form-grid">
           <div class="form-field full"><label for="productName">Product name *</label><input id="productName" name="name" required maxlength="70" value="${edit ? escapeHtml(product.name) : ""}"></div>
           <div class="form-field"><label for="productCategory">Category *</label><select id="productCategory" name="category" required>${categories.map(cat => `<option value="${escapeHtml(cat.name)}" ${edit && product.category === cat.name ? "selected" : ""}>${escapeHtml(cat.label)}</option>`).join("")}</select></div>
-          <div class="form-field"><label for="productPrice">Price in ₹ *</label><input id="productPrice" name="price" type="number" min="0.01" step="0.01" required value="${edit ? escapeHtml(product.price) : ""}"></div>
+          <div class="form-field"><label for="productPrice">Selling price in ₹ *</label><input id="productPrice" name="price" type="number" min="0.01" step="0.01" required value="${edit ? escapeHtml(product.price) : ""}"></div>
+          <div class="form-field"><label for="productOriginalPrice">Original MRP in ₹ (for deal badge)</label><input id="productOriginalPrice" name="originalPrice" type="number" min="0" step="0.01" placeholder="Optional, higher than selling price" value="${edit && product.originalPrice ? escapeHtml(product.originalPrice) : ""}"></div>
+          <div class="form-field"><label for="productDiscount">Discount % (optional)</label><input id="productDiscount" name="discountPercent" type="number" min="0" max="90" step="1" placeholder="0 – 90" value="${edit && product.discountPercent ? escapeHtml(product.discountPercent) : ""}"></div>
+          <div class="form-field"><label for="productStock">Available stock qty *</label><input id="productStock" name="stockQty" type="number" min="0" max="99999" step="1" required value="${edit && product.stockQty !== undefined ? escapeHtml(product.stockQty) : 25}"></div>
           <div class="form-field"><label for="productUnit">Unit *</label><input id="productUnit" name="unit" required maxlength="30" value="${edit ? escapeHtml(product.unit || "each") : "each"}"></div>
-          <div class="form-field"><label for="productVillage">Village</label><input id="productVillage" name="village" value="${edit ? escapeHtml(product.village || "") : escapeHtml(business.village || "")}"></div>
+          <div class="form-field"><label for="productVillage">Village *</label><input id="productVillage" name="village" required value="${edit ? escapeHtml(product.village || "") : escapeHtml(business.village || "")}"></div>
+          <div class="form-field"><label for="productOfferLabel">Special offer badge (optional)</label><input id="productOfferLabel" name="offerLabel" maxlength="60" placeholder="e.g., Harvest Deal, Combo Offer" value="${edit ? escapeHtml(product.offerLabel || "") : ""}"></div>
+          <div class="form-field full"><label class="checkbox-pill"><input type="checkbox" name="isFeatured" ${edit && product.isFeatured ? "checked" : ""}> Feature this product on Homepage Best Deals &amp; Featured</label></div>
           <div class="form-field full"><label for="productDescription">Product description *</label><textarea id="productDescription" name="description" required maxlength="400">${edit ? escapeHtml(product.description || "") : ""}</textarea></div>
           <div class="form-field full product-photo-field">
             <label>Product photo (optional)</label>
@@ -2808,6 +3334,11 @@
         name: String(data.get("name")).trim(),
         category: String(data.get("category")),
         price: Number(data.get("price")),
+        originalPrice: Number(data.get("originalPrice") || 0),
+        discountPercent: Number(data.get("discountPercent") || 0),
+        stockQty: Number(data.get("stockQty") ?? 25),
+        offerLabel: String(data.get("offerLabel") || "").trim(),
+        isFeatured: Boolean(form.querySelector('[name="isFeatured"]')?.checked),
         unit: String(data.get("unit")).trim(),
         village: String(data.get("village") || "").trim(),
         description: String(data.get("description") || "").trim(),
@@ -2850,20 +3381,15 @@
     localStorage.setItem(LANG_KEY, language);
     const htmlMap = [
       ["#announcementText", "announcement"],
-      [".main-nav a:nth-child(1)", "navExplore"],
-      [".main-nav a:nth-child(2)", "navBusinesses"],
-      [".main-nav a:nth-child(3)", "navHow"],
-      [".main-nav a:nth-child(4)", "navSellers"],
-      ["#navSellerLogin", "sellerLoginNav"],
-      ["#navDeliveryPartner", "deliveryPartnerPortal"],
-      ["#buyerLoginButton", "buyerLoginBtn"],
-      ["#demoModeButton", "demoModeBtn"],
-      ["#headerDashboardBtn", "headerDashboard"],
-      ["#headerSignOutButton", "headerLogout"],
-      ["#mobileBuyerLogin", "buyerLoginBtn"],
-      ["#mobileSellerLogin", "sellerLoginNav"],
-      ["#mobilePartnerLogin", "deliveryPartnerPortal"],
-      ["#mobileDemoMode", "demoModeBtn"],
+      [".main-nav a:nth-child(1) .rail-label", "navExplore"],
+      [".main-nav a:nth-child(2) .rail-label", "navBusinesses"],
+      [".main-nav a:nth-child(3) .rail-label", "navHow"],
+      [".main-nav a:nth-child(4) .rail-label", "navSellers"],
+      ["#navSellerLogin .rail-label", "sellerLoginNav"],
+      ["#navDeliveryPartner .rail-label", "deliveryPartnerPortal"],
+      ["#buyerLoginButton .rail-label", "buyerLoginBtn"],
+      ["#headerDashboardBtn .rail-label", "headerDashboard"],
+      ["#headerSignOutButton .rail-label", "headerLogout"],
       ["#footerBuyerLogin", "footerBuyerLogin"],
       ["#heroTitle", "heroTitle"],
       ["#heroSubtitle", "heroSubtitle"],
@@ -2897,7 +3423,23 @@
       ["#footerDeliveryPartner", "footerPartner"],
       ["#footerBottomLeft", "footerBottomLeft"],
       ["#footerBottomRight", "footerBottomRight"],
-      ["#signOutButton", "signOut"]
+      ["#signOutButton", "signOut"],
+      ["#statBusinessesLabel", "trustBusinesses"],
+      ["#statProductsLabel", "trustProducts"],
+      ["#statVillagesLabel", "statVillagesLabel"],
+      ["#statDeliveredLabel", "statDeliveredLabel"],
+      ["#shopByCategoryTitle", "shopByCategoryTitle"],
+      ["#shopByCategorySub", "shopByCategorySub"],
+      ["#bestDealsTitle", "bestDealsTitle"],
+      ["#bestDealsSub", "bestDealsSub"],
+      ["#nearbyProductsTitle", "nearbyProductsTitle"],
+      ["#villagePickerLabel", "villagePickerLabel"],
+      ["#recentProductsTitle", "recentProductsTitle"],
+      ["#recentProductsSub", "recentProductsSub"],
+      ["#requestProductHeading", "requestProductHeading"],
+      ["#requestProductDesc", "requestProductDesc"],
+      ["#communityRequestsTitle", "communityRequestsTitle"],
+      ["#viewAllProductsBtn", "viewAllProductsBtn"]
     ];
     for (const [selector, key] of htmlMap) {
       const el = $(selector);
@@ -2917,9 +3459,16 @@
 
     if ($("#signInButton")) $("#signInButton").textContent = t("signIn");
     if ($("#listBusinessButton")) $("#listBusinessButton").innerHTML = `${t("listBusiness")} <span aria-hidden="true">↗</span>`;
-    $("#languageToggle").textContent = language === "en" ? "తెలుగు" : "English";
+    const langBtnLabel = $("#languageToggle .rail-label");
+    if (langBtnLabel) langBtnLabel.textContent = language === "en" ? "తెలుగు" : "English";
+    else if ($("#languageToggle")) $("#languageToggle").textContent = language === "en" ? "తెలుగు" : "English";
+    $$(".side-rail .rail-item").forEach(item => {
+      const lbl = item.querySelector(".rail-label")?.textContent?.trim();
+      if (lbl) item.title = lbl;
+    });
     document.documentElement.lang = language === "te" ? "te" : "en";
     renderAll();
+    if (categoryPageState.openCategory) renderCategoryPage();
   }
 
   async function addToCart(productId, quantity = 1) {
@@ -2961,6 +3510,37 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function startVoiceSearch(onTranscript, triggerBtn) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      toast(t("voiceUnsupported"), true);
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = language === "te" ? "te-IN" : "en-IN";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      if (triggerBtn) triggerBtn.classList.add("listening");
+      toast(t("voiceListening"));
+      rec.onresult = event => {
+        const transcript = (event.results && event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
+        if (transcript) onTranscript(transcript.trim());
+      };
+      rec.onerror = () => {
+        if (triggerBtn) triggerBtn.classList.remove("listening");
+        toast(t("voiceUnsupported"), true);
+      };
+      rec.onend = () => {
+        if (triggerBtn) triggerBtn.classList.remove("listening");
+      };
+      rec.start();
+    } catch {
+      if (triggerBtn) triggerBtn.classList.remove("listening");
+      toast(t("voiceUnsupported"), true);
+    }
+  }
+
   // Event bindings
   $("#heroSearchForm").addEventListener("submit", event => {
     event.preventDefault();
@@ -2969,6 +3549,26 @@
     $("#categoryFilter").value = "all";
     renderProducts();
     $("#marketplace").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#heroVoiceBtn")?.addEventListener("click", () => {
+    startVoiceSearch(text => {
+      $("#heroSearchInput").value = text;
+      $("#productSearch").value = text;
+      activeCategory = "all";
+      $("#categoryFilter").value = "all";
+      renderProducts();
+      $("#marketplace").scrollIntoView({ behavior: "smooth", block: "start" });
+    }, $("#heroVoiceBtn"));
+  });
+  $("#marketVoiceBtn")?.addEventListener("click", () => {
+    startVoiceSearch(text => {
+      $("#productSearch").value = text;
+      renderProducts();
+    }, $("#marketVoiceBtn"));
+  });
+  $("#villageFilter")?.addEventListener("change", event => {
+    activeVillage = event.target.value;
+    renderProducts();
   });
   $("#productSearch").addEventListener("input", renderProducts);
   $("#businessSearch").addEventListener("input", renderBusinesses);
@@ -2985,13 +3585,30 @@
   $("#categoryList").addEventListener("click", event => {
     const button = event.target.closest("[data-category]");
     if (!button) return;
-    activeCategory = button.dataset.category;
-    $("#categoryFilter").value = activeCategory;
-    renderCategories();
-    renderProducts();
-    $("#marketplace").scrollIntoView({ behavior: "smooth", block: "start" });
+    const cat = button.dataset.category;
+    if (cat === "all") {
+      activeCategory = "all";
+      $("#categoryFilter").value = "all";
+      renderCategories();
+      renderProducts();
+      $("#marketplace").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    openCategoryPage(cat);
   });
-  $("#productGrid").addEventListener("click", async event => {
+  $("#explore").addEventListener("click", async event => {
+    const showcaseBtn = event.target.closest("[data-showcase-category]");
+    if (showcaseBtn) {
+      openCategoryPage(showcaseBtn.dataset.showcaseCategory);
+      return;
+    }
+    const prefillReq = event.target.closest("[data-prefill-request]");
+    if (prefillReq) {
+      if ($("#reqProductName")) $("#reqProductName").value = prefillReq.dataset.prefillRequest || "";
+      $("#request-product")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      $("#reqProductName")?.focus();
+      return;
+    }
     const addCartBtn = event.target.closest("[data-add-to-cart]");
     if (addCartBtn) {
       event.stopPropagation();
@@ -3016,6 +3633,35 @@
     if (opener) {
       const product = products.find(item => item.id === opener.dataset.openProduct);
       if (product) productModal(product);
+    }
+  });
+  $("#productRequestForm")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.target;
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const btn = $("#reqSubmitBtn");
+    if (btn) btn.disabled = true;
+    try {
+      await apiFetch("/api/product-requests", {
+        method: "POST",
+        body: JSON.stringify({
+          productName: String(data.get("productName") || "").trim(),
+          category: String(data.get("category") || "Other Local Businesses").trim(),
+          village: String(data.get("village") || "").trim(),
+          quantityNeeded: String(data.get("quantityNeeded") || "").trim(),
+          requesterName: String(data.get("requesterName") || "").trim(),
+          requesterPhone: String(data.get("requesterPhone") || "").trim(),
+          notes: String(data.get("notes") || "").trim()
+        })
+      });
+      form.reset();
+      await refreshState(true);
+      toast("Product request submitted! Nearby sellers have been notified.");
+    } catch (err) {
+      toast(err.message || "Could not submit request.", true);
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
   $("#businessGrid").addEventListener("click", event => {
@@ -3206,6 +3852,24 @@
       } catch (err) { toast(err.message, true); }
       return;
     }
+    const catReqItemBtn = event.target.closest("[data-cat-request-item]");
+    if (catReqItemBtn) {
+      closeModal();
+      closeCategoryPage(false);
+      if ($("#reqProductName")) $("#reqProductName").value = catReqItemBtn.dataset.catRequestItem || "";
+      if ($("#reqCategory") && catReqItemBtn.dataset.catRequestCat) $("#reqCategory").value = catReqItemBtn.dataset.catRequestCat;
+      $("#request-product")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      $("#reqProductName")?.focus();
+      return;
+    }
+    const catOpenBizBtn = event.target.closest("[data-cat-open-biz]");
+    if (catOpenBizBtn) {
+      closeModal();
+      closeCategoryPage(false);
+      const biz = businessFor(catOpenBizBtn.dataset.catOpenBiz);
+      if (biz) showBusinessProfile(biz);
+      return;
+    }
     if (event.target.closest("#sendResetOtpBtn")) {
       const identity = String($("#authIdentity")?.value || "").trim();
       const role = $("#authForm")?.dataset.role || "customer";
@@ -3264,17 +3928,22 @@
     }
     const registerLink = event.target.closest("#authRegister");
     if (registerLink) { authModal("register", registerLink.dataset.role); return; }
+    const switchRegBtn = event.target.closest("[data-switch-register-role]");
+    if (switchRegBtn) {
+      authModal("register", switchRegBtn.dataset.switchRegisterRole, switchRegBtn.dataset.prefill || "");
+      return;
+    }
     const forgotButton = event.target.closest("#forgotPasswordButton");
     if (forgotButton) { authModal("forgot", $("#authForm").dataset.role); return; }
     const authAction = event.target.closest("[data-auth-action]");
     if (authAction) { authModal(authAction.dataset.authAction, authAction.dataset.role); return; }
 
-    const fillDemoBtn = event.target.closest("#fillDemoCredsBtn");
-    if (fillDemoBtn) {
-      const demo = DEMO_ACCOUNTS[fillDemoBtn.dataset.role];
-      if (demo && $("#authIdentity") && $("#authPassword")) {
-        $("#authIdentity").value = demo.email;
-        $("#authPassword").value = demo.password;
+    const fillSampleBtn = event.target.closest("#fillSampleCredsBtn");
+    if (fillSampleBtn) {
+      const sample = SAMPLE_ACCOUNTS[fillSampleBtn.dataset.role];
+      if (sample && $("#authIdentity") && $("#authPassword")) {
+        $("#authIdentity").value = sample.username;
+        $("#authPassword").value = sample.password;
         setAuthError("");
       }
       return;
@@ -3310,6 +3979,13 @@
     if (contactButton) {
       const business = businessFor(contactButton.dataset.contactBusiness);
       if (business) contactSeller(business);
+      return;
+    }
+    const reviewProdButton = event.target.closest("[data-review-product]");
+    if (reviewProdButton) {
+      const prod = products.find(p => p.id === reviewProdButton.dataset.reviewProduct);
+      const business = prod && businessFor(prod.businessId);
+      if (business && prod) reviewModal(business, prod);
       return;
     }
     const reviewButton = event.target.closest("[data-review-business]");
@@ -3383,6 +4059,8 @@
       form.dataset.submitting = "1";
       if (submitBtn) submitBtn.disabled = true;
       const data = new FormData(form);
+      const selectedPaymentMethod = String(data.get("paymentMethod") || "cod");
+      const paymentRef = selectedPaymentMethod === "online" ? formatOnlinePaymentRef(data) : "";
       try {
         const res = await apiFetch("/api/orders", {
           method: "POST",
@@ -3399,8 +4077,8 @@
             landmark: String(data.get("landmark") || "").trim(),
             deliveryInstructions: String(data.get("deliveryInstructions") || "").trim(),
             message: String(data.get("message") || "").trim(),
-            paymentMethod: String(data.get("paymentMethod") || "cod"),
-            paymentRef: String(data.get("paymentMethod") || "cod") === "online" ? formatOnlinePaymentRef(data) : "",
+            paymentMethod: selectedPaymentMethod,
+            paymentRef,
             idempotencyKey: form.dataset.idempotencyKey || "",
             customerLat: data.get("customerLat") ? Number(data.get("customerLat")) : null,
             customerLng: data.get("customerLng") ? Number(data.get("customerLng")) : null
@@ -3411,7 +4089,9 @@
         trackedOrderId = res.order.id;
         await refreshState(true);
         showDashboard();
-        toast(`Order Placed Successfully! Order ID: ${res.order.orderNumber} · Total: ${currency(res.order.totalPrice)}.`);
+        toast(res.order.paymentMethod === "online"
+          ? `Order Placed & Online Paid (${res.order.paymentRef})! Order ID: ${res.order.orderNumber} · Total: ${currency(res.order.totalPrice)}.`
+          : `Order Placed Successfully! Order ID: ${res.order.orderNumber} · COD Total: ${currency(res.order.totalPrice)}.`);
       } catch (err) {
         form.dataset.submitting = "0";
         if (submitBtn) submitBtn.disabled = false;
@@ -3468,20 +4148,23 @@
         toast(err.message, true);
       }
     } else if (form.id === "reviewForm") {
-      if (!requireRole("customer", "Only customers can submit business reviews.")) return;
+      if (!requireRole("customer", "Only customers can submit reviews.")) return;
       const data = new FormData(form);
       try {
         await apiFetch("/api/reviews", {
           method: "POST",
           body: JSON.stringify({
             businessId: form.dataset.businessId,
+            productId: form.dataset.productId || "",
             rating: Number(data.get("rating")),
             text: String(data.get("text") || "").trim()
           })
         });
+        const revProd = form.dataset.productId ? products.find(p => p.id === form.dataset.productId) : null;
         closeModal();
         await refreshState(true);
-        if (!$("#sellerProfile").classList.contains("hidden")) showBusinessProfile(businessFor(form.dataset.businessId));
+        if (revProd) productModal(revProd);
+        else if (!$("#sellerProfile").classList.contains("hidden")) showBusinessProfile(businessFor(form.dataset.businessId));
         toast("Thank you — your review has been added.");
       } catch (err) {
         toast(err.message, true);
@@ -3502,12 +4185,8 @@
   }
 
   $("#buyerLoginButton")?.addEventListener("click", () => openRoleLoginOrDashboard("customer"));
-  $("#mobileBuyerLogin")?.addEventListener("click", () => openRoleLoginOrDashboard("customer"));
   $("#footerBuyerLogin")?.addEventListener("click", () => openRoleLoginOrDashboard("customer"));
   $("#navSellerLogin")?.addEventListener("click", () => openRoleLoginOrDashboard("seller"));
-  $("#mobileSellerLogin")?.addEventListener("click", () => openRoleLoginOrDashboard("seller"));
-  $("#demoModeButton")?.addEventListener("click", () => authModal("chooser"));
-  $("#mobileDemoMode")?.addEventListener("click", () => authModal("chooser"));
   $("#footerDemoMode")?.addEventListener("click", () => authModal("chooser"));
   $("#headerDashboardBtn")?.addEventListener("click", () => showDashboard());
   $("#headerSignOutButton")?.addEventListener("click", performSignOut);
@@ -3516,7 +4195,6 @@
   $("#sellerCta")?.addEventListener("click", beginSellerFlow);
   $("#footerListBusiness")?.addEventListener("click", beginSellerFlow);
   $("#navDeliveryPartner")?.addEventListener("click", () => openRoleLoginOrDashboard("delivery_partner"));
-  $("#mobilePartnerLogin")?.addEventListener("click", () => openRoleLoginOrDashboard("delivery_partner"));
   $("#footerDeliveryPartner")?.addEventListener("click", () => openRoleLoginOrDashboard("delivery_partner"));
   $("#notificationButton")?.addEventListener("click", openNotificationsModal);
   $("#cartHeaderButton")?.addEventListener("click", () => {
@@ -3549,6 +4227,11 @@
   $("#dashboardContent").addEventListener("change", async event => {
     if (event.target.id === "buyerCategorySelect") {
       buyerCategoryFilter = event.target.value;
+      renderDashboard();
+      return;
+    }
+    if (event.target.id === "buyerVillageSelect") {
+      buyerVillageFilter = event.target.value;
       renderDashboard();
       return;
     }
@@ -3630,13 +4313,15 @@
       form.dataset.submitting = "1";
       if (submitBtn) submitBtn.disabled = true;
       const data = new FormData(form);
+      const selectedCartPay = String(data.get("paymentMethod") || "cod");
+      const cartPaymentRef = selectedCartPay === "online" ? formatOnlinePaymentRef(data) : "";
       try {
         const res = await apiFetch("/api/orders/from-cart", {
           method: "POST",
           body: JSON.stringify({
             deliveryOption: String(data.get("deliveryOption") || "home_delivery"),
-            paymentMethod: String(data.get("paymentMethod") || "cod"),
-            paymentRef: String(data.get("paymentMethod") || "cod") === "online" ? formatOnlinePaymentRef(data) : "",
+            paymentMethod: selectedCartPay,
+            paymentRef: cartPaymentRef,
             idempotencyKey: form.dataset.idempotencyKey || "",
             customerName: String(data.get("customerName") || "").trim(),
             customerPhone: String(data.get("customerPhone") || "").trim(),
@@ -3652,7 +4337,9 @@
         if (res.orders && res.orders.length) trackedOrderId = res.orders[0].id;
         await refreshState(true);
         const ids = (res.orders || []).map(o => o.orderNumber).join(", ");
-        toast(`Order Placed Successfully! (${ids})`);
+        toast(selectedCartPay === "online"
+          ? `Order Placed & Online Paid via ${cartPaymentRef}! (${ids})`
+          : `Order Placed Successfully! (${ids})`);
       } catch (err) {
         form.dataset.submitting = "0";
         if (submitBtn) submitBtn.disabled = false;
@@ -3753,6 +4440,45 @@
       } catch (err) {
         toast(err.message, true);
       }
+      return;
+    }
+    if (target.closest("#buyerVoiceBtn")) {
+      startVoiceSearch(text => {
+        buyerSearchQuery = text;
+        renderDashboard();
+      }, target.closest("#buyerVoiceBtn"));
+      return;
+    }
+    const prefillDashReq = target.closest("[data-prefill-request]");
+    if (prefillDashReq) {
+      if ($("#reqProductName")) $("#reqProductName").value = prefillDashReq.dataset.prefillRequest || "";
+      $("#request-product")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      $("#reqProductName")?.focus();
+      return;
+    }
+    const reorderBtn = target.closest("[data-reorder-order]");
+    if (reorderBtn) {
+      try {
+        const res = await apiFetch(`/api/orders/${encodeURIComponent(reorderBtn.dataset.reorderOrder)}/reorder`, { method: "POST" });
+        cartItems = res.cartItems || [];
+        buyerTab = "cart";
+        renderHeader();
+        renderDashboard();
+        const skipMsg = res.skipped && res.skipped.length ? ` (Skipped unavailable: ${res.skipped.join(", ")})` : "";
+        toast(`Added ${res.addedCount} item${res.addedCount > 1 ? "s" : ""} to cart for quick reorder!${skipMsg}`);
+      } catch (err) { toast(err.message, true); }
+      return;
+    }
+    const fulfillReqBtn = target.closest("[data-fulfill-request]");
+    if (fulfillReqBtn) {
+      try {
+        await apiFetch(`/api/product-requests/${encodeURIComponent(fulfillReqBtn.dataset.fulfillRequest)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: "Available Now" })
+        });
+        await refreshState(true);
+        toast("Marked Available Now & buyer notified!");
+      } catch (err) { toast(err.message, true); }
       return;
     }
     const tabBtn = target.closest("[data-buyer-tab]");
@@ -4215,17 +4941,118 @@
   });
 
   $("#languageToggle").addEventListener("click", () => setLanguage(language === "en" ? "te" : "en"));
-  $("#mobileMenuToggle").addEventListener("click", () => {
-    const nav = $("#mainNav");
-    const open = nav.classList.toggle("open");
-    $("#mobileMenuToggle").setAttribute("aria-expanded", String(open));
-    $("#mobileMenuToggle").textContent = open ? "×" : "☰";
+  const setMobileSidebarOpen = (open) => {
+    const rail = $("#sideRail");
+    const backdrop = $("#sideRailBackdrop");
+    const toggle = $("#mobileMenuToggle");
+    if (!rail || !toggle) return;
+    rail.classList.toggle("open", open);
+    backdrop?.classList.toggle("visible", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.textContent = open ? "×" : "☰";
+  };
+  $("#mobileMenuToggle")?.addEventListener("click", () => {
+    setMobileSidebarOpen(!$("#sideRail")?.classList.contains("open"));
   });
-  $("#mainNav").addEventListener("click", event => {
-    if (event.target.closest("a, button")) {
-      $("#mainNav").classList.remove("open");
-      $("#mobileMenuToggle").setAttribute("aria-expanded", "false");
-      $("#mobileMenuToggle").textContent = "☰";
+  $("#sideRailBackdrop")?.addEventListener("click", () => setMobileSidebarOpen(false));
+  $("#railToggleBtn")?.addEventListener("click", () => {
+    const rail = $("#sideRail");
+    if (!rail) return;
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      setMobileSidebarOpen(false);
+      return;
+    }
+    const pinned = rail.classList.toggle("pinned");
+    document.body.classList.toggle("rail-pinned", pinned);
+    $("#railToggleBtn").setAttribute("aria-expanded", String(pinned));
+  });
+  $("#sideRail")?.addEventListener("click", event => {
+    const item = event.target.closest("a.rail-item, button.rail-item");
+    if (!item) return;
+    if (item.matches("a.rail-item")) {
+      closeCategoryPage(false);
+      $$("#sideRail .main-nav a.rail-item").forEach(a => a.classList.toggle("active", a === item));
+    }
+    if (window.matchMedia("(max-width: 768px)").matches) {
+      setMobileSidebarOpen(false);
+    }
+  });
+  $(".site-header .brand")?.addEventListener("click", () => {
+    closeCategoryPage(false);
+  });
+
+  $("#categoryPage")?.addEventListener("click", async event => {
+    const target = event.target;
+    if (target.closest("#catBackBtn")) {
+      closeCategoryPage(true);
+      return;
+    }
+    const sw = target.closest("[data-cat-switch]");
+    if (sw) {
+      openCategoryPage(sw.dataset.catSwitch);
+      return;
+    }
+    const addCartCat = target.closest("[data-add-to-cart]");
+    if (addCartCat) {
+      event.stopPropagation();
+      await addToCart(addCartCat.dataset.addToCart, 1);
+      return;
+    }
+    if (target.closest("#catPageVoiceBtn")) {
+      startVoiceSearch(text => {
+        categoryPageState.search = text;
+        categoryPageState.limit = 9;
+        renderCategoryPage();
+      }, target.closest("#catPageVoiceBtn"));
+      return;
+    }
+    if (target.closest("#catLoadMoreBtn")) {
+      categoryPageState.limit += 9;
+      renderCategoryPage();
+      return;
+    }
+    const viewBtn = target.closest("[data-cat-view]");
+    if (viewBtn) {
+      openCategoryProductModal(categoryPageState.openCategory, viewBtn.dataset.catView);
+    }
+  });
+  $("#viewAllProductsBtn")?.addEventListener("click", () => openCategoryPage("all"));
+  $("#explore")?.addEventListener("click", event => {
+    if (event.target.closest("#homeLoadMoreBtn")) {
+      homeProductsLimit += 12;
+      renderProducts();
+    } else if (event.target.closest("#homeViewAllBtn")) {
+      openCategoryPage("all");
+    }
+  });
+  $("#categoryPage")?.addEventListener("input", event => {
+    if (event.target.id === "catPageSearchInput") {
+      categoryPageState.search = event.target.value;
+      categoryPageState.limit = 9;
+      renderCategoryPage();
+      const inp = $("#catPageSearchInput");
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    }
+  });
+  $("#categoryPage")?.addEventListener("change", event => {
+    if (event.target.id === "catPageCategoryFilter") {
+      categoryPageState.subCategory = event.target.value;
+      categoryPageState.limit = 9;
+      renderCategoryPage();
+    } else if (event.target.id === "catPriceFilter") {
+      categoryPageState.priceRange = event.target.value;
+      categoryPageState.limit = 9;
+      renderCategoryPage();
+    } else if (event.target.id === "catPopularityFilter") {
+      categoryPageState.popularity = event.target.value;
+      categoryPageState.limit = 9;
+      renderCategoryPage();
+    } else if (event.target.id === "catSortFilter") {
+      categoryPageState.sort = event.target.value;
+      renderCategoryPage();
     }
   });
 

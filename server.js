@@ -73,7 +73,24 @@ function findUsersByIdentity(db, rawIdentity, role = "") {
   if (identity === "buyer.demo@gramamarket.local" || identity === "customer.demo") {
     identity = "customer.demo@gramamarket.local";
   }
-  const aliasMap = { delivery: "partner", customer: "buyer" };
+  const aliasMap = {
+    delivery: "partner",
+    customer: "buyer",
+    "demo.customer": "buyer.demo",
+    demo_customer: "buyer.demo",
+    customer_demo: "buyer.demo",
+    "demo.seller": "seller.demo",
+    demo_seller: "seller.demo",
+    seller_demo: "seller.demo",
+    "delivery.demo": "partner.demo",
+    "demo.partner": "partner.demo",
+    demo_partner: "partner.demo",
+    partner_demo: "partner.demo",
+    demo_delivery: "partner.demo",
+    "demo.admin": "admin.demo",
+    demo_admin: "admin.demo",
+    admin_demo: "admin.demo"
+  };
   const lookupList = aliasMap[identity] ? [identity, aliasMap[identity]] : [identity];
 
   for (const term of lookupList) {

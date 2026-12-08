@@ -989,4 +989,77 @@ describe("Grama Connect Automatic Seller-Delivery Partner Sync", () => {
       assert.equal(res.data.user.isDemo, false);
     }
   });
+
+  it("supports demo username aliases without OTP and runs full static Netlify demo engine", async () => {
+    const aliasMatrix = [
+      { role: "customer", identity: "customer.demo", password: "CustomerDemo123" },
+      { role: "customer", identity: "demo_customer", password: "CustomerDemo123" },
+      { role: "seller", identity: "demo_seller", password: "SellerDemo123" },
+      { role: "delivery_partner", identity: "delivery.demo", password: "PartnerDemo123" },
+      { role: "delivery_partner", identity: "demo_partner", password: "PartnerDemo123" },
+      { role: "admin", identity: "demo_admin", password: "AdminDemo123" }
+    ];
+    for (const a of aliasMatrix) {
+      const res = await api("/api/auth/login", {
+        method: "POST",
+        body: { role: a.role, identity: a.identity, password: a.password }
+      });
+      assert.equal(res.status, 200, `Expected 200 for demo alias ${a.role}/${a.identity}`);
+      assert.equal(res.data.user.role, a.role);
+      assert.equal(res.data.user.isDemo, true);
+    }
+
+    // Verify demo-mode.js static engine (used on Netlify without Node backend)
+    const vm = require("node:vm");
+    const store = new Map();
+    const catalogJson = fs.readFileSync(path.join(__dirname, "..", "data_catalog.json"), "utf8");
+    const sandbox = {
+      window: {},
+      localStorage: {
+        getItem: k => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: k => store.delete(k)
+      },
+      fetch: async () => ({ ok: true, json: async () => JSON.parse(catalogJson) }),
+      URL
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "demo-mode.js"), "utf8"), sandbox);
+    const demoApi = sandbox.window.GRAMA_DEMO_API;
+    assert.ok(demoApi && typeof demoApi.handle === "function");
+
+    const demoRoles = [
+      { role: "customer", username: "buyer.demo", password: "CustomerDemo123" },
+      { role: "seller", username: "seller.demo", password: "SellerDemo123" },
+      { role: "delivery_partner", username: "partner.demo", password: "PartnerDemo123" },
+      { role: "admin", username: "admin.demo", password: "AdminDemo123" }
+    ];
+    for (const d of demoRoles) {
+      const instant = await demoApi.handle("/api/auth/demo", { method: "POST", body: JSON.stringify({ role: d.role }) });
+      assert.equal(instant.user.role, d.role);
+      assert.equal(instant.user.isDemo, true);
+      assert.ok(instant.token);
+
+      const boot = await demoApi.handle("/api/bootstrap", { method: "GET" }, instant.token);
+      assert.equal(boot.user.role, d.role);
+      assert.ok(boot.businesses.length >= 25);
+      assert.ok(boot.products.length >= 50);
+      assert.ok(boot.orders.length >= 1, `Expected seeded orders for ${d.role} dashboard`);
+
+      const manual = await demoApi.handle("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ role: d.role, identity: d.username, password: d.password })
+      });
+      assert.equal(manual.user.role, d.role);
+    }
+
+    // Real customer registration still requires OTP verification in static engine too
+    await assert.rejects(
+      () => demoApi.handle("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ role: "customer", name: "Test Real", phone: "9998887776", password: "Password123" })
+      }),
+      /OTP mobile verification/i
+    );
+  });
 });

@@ -159,6 +159,42 @@
     }
   };
 
+  const DEMO_ACCOUNTS = {
+    customer: {
+      role: "customer",
+      title: "Demo Customer",
+      username: "buyer.demo",
+      email: "customer.demo@gramamarket.local",
+      phone: "0000000003",
+      password: "CustomerDemo123"
+    },
+    seller: {
+      role: "seller",
+      title: "Demo Seller",
+      username: "seller.demo",
+      email: "seller.demo@gramamarket.local",
+      phone: "0000000002",
+      password: "SellerDemo123"
+    },
+    delivery_partner: {
+      role: "delivery_partner",
+      title: "Demo Delivery Partner",
+      username: "partner.demo",
+      email: "partner.demo@gramamarket.local",
+      phone: "0000000004",
+      password: "PartnerDemo123"
+    },
+    admin: {
+      role: "admin",
+      title: "Demo Admin",
+      username: "admin.demo",
+      email: "admin.demo@gramamarket.local",
+      phone: "0000000001",
+      password: "AdminDemo123"
+    }
+  };
+
+  let staticDemoMode = false;
   let apiBase = window.location.protocol === "file:" ? "http://localhost:3000" : "";
   let authToken = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "";
   let language = localStorage.getItem(LANG_KEY) === "te" ? "te" : "en";
@@ -221,6 +257,10 @@
   }
 
   async function apiFetch(url, options = {}) {
+    if (staticDemoMode && window.GRAMA_DEMO_API) {
+      return window.GRAMA_DEMO_API.handle(url, options, authToken);
+    }
+
     const headers = { ...(options.headers || {}) };
     if (options.body && !(options.body instanceof FormData)) {
       headers["Content-Type"] = "application/json";
@@ -228,8 +268,12 @@
     if (authToken) {
       headers.Authorization = `Bearer ${authToken}`;
     }
-    const doFetch = async base => {
-      const response = await fetch(`${base}${url}`, { ...options, headers });
+    const doFetch = async (base, timeoutMs = 0) => {
+      const fetchOpts = { ...options, headers };
+      if (timeoutMs > 0 && typeof AbortSignal !== "undefined" && AbortSignal.timeout) {
+        fetchOpts.signal = AbortSignal.timeout(timeoutMs);
+      }
+      const response = await fetch(`${base}${url}`, fetchOpts);
       const contentType = response.headers.get("content-type") || "";
       let data = {};
       if (contentType.includes("application/json")) {
@@ -238,14 +282,13 @@
       return { response, data, isJson: contentType.includes("application/json") };
     };
 
+    const isLocalHost = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
     const tryBackendHosts = async () => {
-      const host = window.location.hostname || "localhost";
-      const candidates = host !== "localhost" && host !== ""
-        ? [`http://${host}:3000`, "http://localhost:3000", "http://127.0.0.1:3000"]
-        : ["http://localhost:3000", "http://127.0.0.1:3000"];
+      if (!isLocalHost && window.location.protocol !== "file:") return null;
+      const candidates = ["http://localhost:3000", "http://127.0.0.1:3000"];
       for (const candidate of candidates) {
         try {
-          const res = await doFetch(candidate);
+          const res = await doFetch(candidate, 1200);
           if (res.isJson) {
             apiBase = candidate;
             return res;
@@ -255,9 +298,15 @@
       return null;
     };
 
+    const activateStaticDemoFallback = async () => {
+      if (!window.GRAMA_DEMO_API) return null;
+      staticDemoMode = true;
+      return window.GRAMA_DEMO_API.handle(url, options, authToken);
+    };
+
     let result;
     try {
-      if (apiBase === "" && window.location.port !== "3000") {
+      if (apiBase === "" && window.location.port !== "3000" && isLocalHost) {
         const direct = await tryBackendHosts();
         if (direct) result = direct;
       }
@@ -265,17 +314,27 @@
     } catch {
       const recovered = await tryBackendHosts();
       if (recovered) result = recovered;
-      else throw new Error("Backend server is not running. Start 'node server.js' and open http://localhost:3000.");
+      else {
+        const demoRes = await activateStaticDemoFallback();
+        if (demoRes !== null) return demoRes;
+        throw new Error("Backend server is not running. Start 'node server.js' and open http://localhost:3000.");
+      }
     }
 
-    if ((result.response.status === 404 || result.response.status === 405 || !result.isJson) && apiBase === "" && window.location.port !== "3000") {
+    if ((result.response.status === 404 || result.response.status === 405 || !result.isJson) && !result.isJson) {
       const fallback = await tryBackendHosts();
       if (fallback) result = fallback;
-      else throw new Error("This page is on a static server (405). Start 'node server.js' and open http://localhost:3000.");
+      else {
+        const demoRes = await activateStaticDemoFallback();
+        if (demoRes !== null) return demoRes;
+        throw new Error("This page is on a static server (405). Start 'node server.js' and open http://localhost:3000.");
+      }
     }
 
     if (!result.response.ok) {
       if (result.response.status === 405) {
+        const demoRes = await activateStaticDemoFallback();
+        if (demoRes !== null) return demoRes;
         throw new Error("Static server cannot process requests (405). Start 'node server.js' and open http://localhost:3000.");
       }
       throw new Error(result.data.error || `Request failed (${result.response.status})`);
@@ -328,7 +387,7 @@
   }
 
   function connectRealtime() {
-    if (!authToken) return;
+    if (!authToken || staticDemoMode) return;
     if (!eventSource && typeof EventSource === "function") {
       eventSource = new EventSource(`${apiBase}/api/events?token=${encodeURIComponent(authToken)}`);
       eventSource.addEventListener("update", async event => {
@@ -1143,6 +1202,7 @@
       $("#listBusinessButton")?.classList.add("hidden");
       $("#navSellerLogin")?.classList.add("hidden");
       $("#navDeliveryPartner")?.classList.add("hidden");
+      $("#demoModeButton")?.classList.add("hidden");
       $("#headerDashboardBtn")?.classList.remove("hidden");
       $("#headerSignOutButton")?.classList.remove("hidden");
       chip.classList.remove("hidden");
@@ -1165,6 +1225,7 @@
       $("#listBusinessButton")?.classList.remove("hidden");
       $("#navSellerLogin")?.classList.remove("hidden");
       $("#navDeliveryPartner")?.classList.remove("hidden");
+      $("#demoModeButton")?.classList.remove("hidden");
       $("#headerDashboardBtn")?.classList.add("hidden");
       $("#headerSignOutButton")?.classList.add("hidden");
       chip.classList.add("hidden");
@@ -1434,7 +1495,21 @@
         <div><strong>${t("adminPortal")}</strong><span>${t("adminPortalDesc")}</span></div>
         <div class="demo-access-actions">
           <button class="small-action" type="button" data-auth-action="login" data-role="admin">${t("adminLogin")}</button>
+          <button class="small-action primary-mini" type="button" data-demo-login="admin">${t("openAdminDemo")}</button>
         </div>
+      </div>
+      <div class="demo-access" style="margin-top:10px">
+        <div><strong>${t("quickDemoLogins")}</strong><span>No OTP required · Opens dashboard immediately</span></div>
+        <div class="demo-access-actions">
+          <button class="small-action primary-mini" type="button" data-demo-login="customer">${t("demoCustomerBtn")}</button>
+          <button class="small-action primary-mini" type="button" data-demo-login="seller">${t("demoSellerBtn")}</button>
+          <button class="small-action primary-mini" type="button" data-demo-login="delivery_partner">${t("demoPartnerBtn")}</button>
+        </div>
+      </div>
+      <div class="demo-credentials">
+        <strong>${t("demoCredsTitle")}:</strong>
+        <span>Customer: <code>buyer.demo</code> / <code>CustomerDemo123</code> · Seller: <code>seller.demo</code> / <code>SellerDemo123</code></span>
+        <span>Delivery Partner: <code>partner.demo</code> / <code>PartnerDemo123</code> · Admin: <code>admin.demo</code> / <code>AdminDemo123</code></span>
       </div>`);
       return;
     }
@@ -1514,16 +1589,20 @@
       <div class="form-field"><label for="authPassword">${language === "te" ? "పాస్‌వర్డ్ *" : "Password *"}</label><input id="authPassword" name="password" type="password" required autocomplete="current-password"></div>
       ${role !== "admin" ? `<button class="auth-forgot-link" type="button" id="forgotPasswordButton">Forgot password?</button>` : ""}`;
 
+    const roleDemo = DEMO_ACCOUNTS[role];
     const roleSample = SAMPLE_ACCOUNTS[role];
-    const sampleBoxHtml = !signup && !forgot && roleSample ? `
+    const sampleBoxHtml = !signup && !forgot && roleDemo ? `
       <div class="demo-role-box">
-        <div class="demo-role-head"><strong>Sample Login (${escapeHtml(roleSample.title)})</strong></div>
+        <div class="demo-role-head"><strong>${escapeHtml(t("demoCredsTitle"))} — ${escapeHtml(roleDemo.title)}</strong></div>
         <div class="demo-role-creds">
-          <span>Username: <code>${escapeHtml(roleSample.username)}</code> · Email: <code>${escapeHtml(roleSample.email)}</code> · Mobile: <code>${escapeHtml(roleSample.phone)}</code></span>
-          <span>Password: <code>${escapeHtml(roleSample.password)}</code></span>
+          <span>Username: <code>${escapeHtml(roleDemo.username)}</code> · Email: <code>${escapeHtml(roleDemo.email)}</code></span>
+          <span>Password: <code>${escapeHtml(roleDemo.password)}</code></span>
+          ${roleSample ? `<span>Sample Login: <code>${escapeHtml(roleSample.username)}</code> / <code>${escapeHtml(roleSample.password)}</code></span>` : ""}
         </div>
         <div class="demo-role-actions">
-          <button class="small-action" type="button" id="fillSampleCredsBtn" data-role="${escapeHtml(role)}">Fill Sample Login</button>
+          <button class="button button-primary button-small" type="button" data-demo-login="${escapeHtml(role)}">⚡ ${escapeHtml(t("instantDemoLogin"))}</button>
+          <button class="small-action" type="button" id="fillDemoCredsBtn" data-role="${escapeHtml(role)}">${escapeHtml(t("fillDemoCreds"))}</button>
+          ${roleSample ? `<button class="small-action" type="button" id="fillSampleCredsBtn" data-role="${escapeHtml(role)}">Fill Sample Login</button>` : ""}
         </div>
       </div>` : "";
 
@@ -1588,6 +1667,7 @@
   async function performDemoLogin(role) {
     try {
       setAuthError("");
+      stopGpsSharing();
       const res = await apiFetch("/api/auth/demo", {
         method: "POST",
         body: JSON.stringify({ role })
@@ -1617,6 +1697,7 @@
         method: "POST",
         body: JSON.stringify({ identity, password, role })
       });
+      stopGpsSharing();
       setToken(res.token);
       currentUser = res.user;
       buyerTab = "home";
@@ -1879,6 +1960,25 @@
     else if (role === "seller") renderSeller(content);
     else if (role === "delivery_partner") renderDeliveryPartner(content);
     else renderCustomer(content);
+
+    if (currentUser.isDemo) {
+      const demoBanner = document.createElement("div");
+      demoBanner.className = "demo-mode-banner";
+      demoBanner.innerHTML = `
+        <div class="demo-banner-copy">
+          <strong>🎭 ${t("demoModeBannerTitle")}${staticDemoMode ? " · Static / Netlify Mode" : ""}</strong>
+          <span>${t("demoModeBannerDesc")}</span>
+        </div>
+        <div class="demo-banner-actions">
+          <button type="button" class="small-action ${role === "customer" ? "primary-mini" : ""}" data-demo-login="customer">${t("demoCustomerBtn")}</button>
+          <button type="button" class="small-action ${role === "seller" ? "primary-mini" : ""}" data-demo-login="seller">${t("demoSellerBtn")}</button>
+          <button type="button" class="small-action ${role === "delivery_partner" ? "primary-mini" : ""}" data-demo-login="delivery_partner">${t("demoPartnerBtn")}</button>
+          <button type="button" class="small-action ${role === "admin" ? "primary-mini" : ""}" data-demo-login="admin">${t("openAdminDemo")}</button>
+          <button type="button" class="small-action" id="resetDemoDataBtn">↻ ${t("resetDemoData")}</button>
+          <button type="button" class="small-action danger" id="demoBannerLogoutBtn">↪ ${t("headerLogout")}</button>
+        </div>`;
+      content.prepend(demoBanner);
+    }
   }
 
   function dashboardIdentity(label, heading, detail, photo, action) {
@@ -3388,6 +3488,7 @@
       ["#navSellerLogin .rail-label", "sellerLoginNav"],
       ["#navDeliveryPartner .rail-label", "deliveryPartnerPortal"],
       ["#buyerLoginButton .rail-label", "buyerLoginBtn"],
+      ["#demoModeButton .rail-label", "demoModeBtn"],
       ["#headerDashboardBtn .rail-label", "headerDashboard"],
       ["#headerSignOutButton .rail-label", "headerLogout"],
       ["#footerBuyerLogin", "footerBuyerLogin"],
@@ -3938,6 +4039,17 @@
     const authAction = event.target.closest("[data-auth-action]");
     if (authAction) { authModal(authAction.dataset.authAction, authAction.dataset.role); return; }
 
+    const fillDemoBtn = event.target.closest("#fillDemoCredsBtn");
+    if (fillDemoBtn) {
+      const demo = DEMO_ACCOUNTS[fillDemoBtn.dataset.role];
+      if (demo && $("#authIdentity") && $("#authPassword")) {
+        $("#authIdentity").value = demo.username;
+        $("#authPassword").value = demo.password;
+        setAuthError("");
+      }
+      return;
+    }
+
     const fillSampleBtn = event.target.closest("#fillSampleCredsBtn");
     if (fillSampleBtn) {
       const sample = SAMPLE_ACCOUNTS[fillSampleBtn.dataset.role];
@@ -4187,6 +4299,7 @@
   $("#buyerLoginButton")?.addEventListener("click", () => openRoleLoginOrDashboard("customer"));
   $("#footerBuyerLogin")?.addEventListener("click", () => openRoleLoginOrDashboard("customer"));
   $("#navSellerLogin")?.addEventListener("click", () => openRoleLoginOrDashboard("seller"));
+  $("#demoModeButton")?.addEventListener("click", () => authModal("chooser"));
   $("#footerDemoMode")?.addEventListener("click", () => authModal("chooser"));
   $("#headerDashboardBtn")?.addEventListener("click", () => showDashboard());
   $("#headerSignOutButton")?.addEventListener("click", performSignOut);

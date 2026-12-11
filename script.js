@@ -642,6 +642,62 @@
       });
   }
 
+  let homeRailCategory = "all";
+
+  function buildRailItemsForCategory(catName, sourceItems = null) {
+    let pool = Array.isArray(sourceItems) ? sourceItems : getCategoryCombinedItems(catName);
+    if (catName === "all" && !Array.isArray(sourceItems)) {
+      const seenCats = new Set();
+      const diverse = [];
+      for (const item of pool) {
+        if (!seenCats.has(item.category)) {
+          seenCats.add(item.category);
+          diverse.push(item);
+        }
+        if (diverse.length >= 10) break;
+      }
+      pool = diverse.length >= 4 ? diverse : pool;
+    }
+    return pool.slice(0, 10).map(item => ({
+      id: item.id,
+      name: item.name,
+      category: categoryLabel(item.category),
+      tag: currency(item.price),
+      originalTag: item.originalPrice > item.price ? currency(item.originalPrice) : "",
+      discountPercent: item.discountPercent || 0,
+      image: item.img,
+      description: item.desc || `${item.seller} · ${item.village}`,
+      details: [item.unit, item.village, `★ ${Number(item.rating).toFixed(1)}`].filter(Boolean)
+    }));
+  }
+
+  function mountCategoryRail(container, catName, options = {}) {
+    if (!container || !window.GramaProductRail) return;
+    const railItems = buildRailItemsForCategory(catName, options.sourceItems || null);
+    const meta = getCategoryShowcaseItem(catName);
+    const title = language === "te" ? meta.te : meta.title;
+    window.GramaProductRail.mount(container, {
+      items: railItems,
+      eyebrow: options.eyebrow || (catName === "all" ? "ALL 25 CATEGORIES · INTERACTIVE RAIL" : `${title.toUpperCase()} RAIL`),
+      heading: options.heading || (catName === "all"
+        ? (language === "te" ? "అన్ని వర్గాల ఉత్పత్తులను రైల్‌పై బ్రౌజ్ చేయండి" : "Brush along the rail across all categories.")
+        : (language === "te" ? `${title} — రైల్ గ్యాలరీ` : `${title} on the rail.`)),
+      caption: options.caption || (language === "te"
+        ? "ఏదైనా ఉత్పత్తిపై కర్సర్ కదపండి లేదా క్లిక్ చేసి వివరాలు చూడండి."
+        : "Brush along the rail, slide a piece, or click to inspect details & buy."),
+      categoryPills: options.categoryPills || [],
+      activeCategory: options.activeCategory || catName,
+      onCategoryChange: options.onCategoryChange,
+      actionLabel: t("viewProductBtn"),
+      addToCartLabel: t("addToCart"),
+      onViewProduct: item => {
+        const prod = products.find(p => p.id === item.id);
+        if (prod) productModal(prod);
+      },
+      onAddToCart: item => addToCart(item.id, 1)
+    });
+  }
+
   function renderCategoryShowcase() {
     const grid = $("#categoryShowcase");
     if (!grid) return;
@@ -660,14 +716,34 @@
         </div>
       </button>`;
     }).join("");
+
+    const homeRail = $("#homeCategoryRail");
+    if (homeRail) {
+      const pills = [
+        { value: "all", label: t("allCategories") },
+        ...CATEGORY_SHOWCASE_ITEMS.map(c => ({ value: c.name, label: language === "te" ? c.te : c.title }))
+      ];
+      mountCategoryRail(homeRail, homeRailCategory, {
+        categoryPills: pills,
+        activeCategory: homeRailCategory,
+        onCategoryChange: nextCat => {
+          homeRailCategory = nextCat || "all";
+          renderCategoryShowcase();
+        }
+      });
+    }
   }
 
-  const MAIN_HOME_SECTIONS = ["#home", ".trust-strip", "#explore", "#businesses", "#request-product", "#how-it-works", "#benefits"];
+  const MAIN_HOME_SECTIONS = ["#home", ".trust-strip", "#explore", "#businesses", "#request-product", "#how-it-works"];
 
   function closeCategoryPage(scrollBack = false) {
     categoryPageState.openCategory = "";
     const pageEl = $("#categoryPage");
-    if (pageEl) pageEl.classList.add("hidden");
+    if (pageEl) {
+      const catRail = $("#catPageRail");
+      if (catRail && window.GramaProductRail) window.GramaProductRail.stopAutoplay(catRail);
+      pageEl.classList.add("hidden");
+    }
     MAIN_HOME_SECTIONS.forEach(sel => {
       document.querySelector(sel)?.classList.remove("hidden");
     });
@@ -764,6 +840,8 @@
         </div>
       </div>
 
+      <div class="prg-mount" id="catPageRail"></div>
+
       <div class="cat-toolbar-panel ${isAllMode ? "with-category" : ""}">
         <div class="inline-search cat-search-box">
           <span aria-hidden="true">⌕</span>
@@ -833,6 +911,10 @@
 
       ${hasMore ? `<div class="cat-load-more-wrap"><button class="button button-cream" type="button" id="catLoadMoreBtn">${t("loadMoreBtn")} (${filtered.length - shown.length} ${t("moreRemainingLabel")}) ↓</button></div>` : ""}
     `;
+    const catRail = $("#catPageRail");
+    if (catRail) {
+      mountCategoryRail(catRail, catName, { sourceItems: filtered });
+    }
     setupLoadMoreAutoScroll();
   }
 
@@ -2905,7 +2987,7 @@
               <div class="checkout-price-row"><span>${t("deliveryCharge")}</span><strong id="cartFeeDisplay">${currency(totalDeliveryHome)}</strong></div>
               <div class="checkout-price-row total"><span>${t("totalPrice")}</span><strong id="cartTotalDisplay">${currency(itemsSubtotal + totalDeliveryHome)}</strong></div>
             </div>
-            <button class="button button-primary form-submit" type="submit">${t("placeOrder")} <span aria-hidden="true">→</span></button>
+            ${renderBuySubmitButtonHtml(t("placeOrder"))}
           </form>`;
       }
     } else if (buyerTab === "orders") {
@@ -3222,6 +3304,28 @@
     }
   }
 
+  function renderBuySubmitButtonHtml(label) {
+    if (window.GramaDepotButton) {
+      const doneLabel = language === "te" ? "ఆర్డర్ చేయబడింది" : "Order Placed";
+      return window.GramaDepotButton.renderHtml({ label, doneLabel });
+    }
+    return `<button class="button button-primary form-submit" type="submit">${escapeHtml(label)} <span aria-hidden="true">→</span></button>`;
+  }
+
+  async function runDepotOrderSubmit(form, requestFn) {
+    const depotRoot = form.querySelector("[data-depot-root]");
+    const controller = depotRoot && window.GramaDepotButton ? window.GramaDepotButton.createController(depotRoot) : null;
+    if (controller && controller.isBusy()) return null;
+    const animPromise = controller ? controller.start() : Promise.resolve();
+    try {
+      const [result] = await Promise.all([requestFn(), animPromise]);
+      return result;
+    } catch (err) {
+      if (controller) controller.reset();
+      throw err;
+    }
+  }
+
   function productModal(product) {
     const business = businessFor(product.businessId);
     if (!business) return;
@@ -3324,7 +3428,7 @@
 
         <div class="checkout-price-box" id="checkoutPriceBox"></div>
 
-        <button class="button button-primary form-submit" type="submit">${t("placeOrder")} <span aria-hidden="true">→</span></button>
+        ${renderBuySubmitButtonHtml(t("placeOrder"))}
       </form>`);
 
     updateCheckoutPriceBox(product, business);
@@ -3484,7 +3588,6 @@
       [".main-nav a:nth-child(1) .rail-label", "navExplore"],
       [".main-nav a:nth-child(2) .rail-label", "navBusinesses"],
       [".main-nav a:nth-child(3) .rail-label", "navHow"],
-      [".main-nav a:nth-child(4) .rail-label", "navSellers"],
       ["#navSellerLogin .rail-label", "sellerLoginNav"],
       ["#navDeliveryPartner .rail-label", "deliveryPartnerPortal"],
       ["#buyerLoginButton .rail-label", "buyerLoginBtn"],
@@ -3512,10 +3615,6 @@
       [".step:nth-child(2) p", "stepConnectDescription"],
       [".step:nth-child(3) h3", "stepLocal"],
       [".step:nth-child(3) p", "stepLocalDescription"],
-      [".seller-banner-content .eyebrow", "sellerEyebrow"],
-      [".seller-banner-content h2", "sellerTitle"],
-      [".seller-banner-content > p", "sellerDescription"],
-      ["#sellerCta", "sellerButton"],
       [".footer-brand p", "footerTagline"],
       [".footer-links a:nth-child(1)", "footerExplore"],
       [".footer-links a:nth-child(2)", "footerBusinesses"],
@@ -3545,7 +3644,7 @@
     for (const [selector, key] of htmlMap) {
       const el = $(selector);
       if (!el) continue;
-      if (key === "heroSearchButton" || key === "seeEverything" || key === "discoverShops" || key === "exploreMarket" || key === "sellerButton") {
+      if (key === "heroSearchButton" || key === "seeEverything" || key === "discoverShops" || key === "exploreMarket") {
         el.innerHTML = `${t(key)} <span aria-hidden="true">→</span>`;
       } else {
         el.innerHTML = t(key);
@@ -4174,7 +4273,7 @@
       const selectedPaymentMethod = String(data.get("paymentMethod") || "cod");
       const paymentRef = selectedPaymentMethod === "online" ? formatOnlinePaymentRef(data) : "";
       try {
-        const res = await apiFetch("/api/orders", {
+        const res = await runDepotOrderSubmit(form, () => apiFetch("/api/orders", {
           method: "POST",
           body: JSON.stringify({
             orderType: "product_order",
@@ -4195,7 +4294,8 @@
             customerLat: data.get("customerLat") ? Number(data.get("customerLat")) : null,
             customerLng: data.get("customerLng") ? Number(data.get("customerLng")) : null
           })
-        });
+        }));
+        if (!res) return;
         closeModal();
         buyerTab = "track";
         trackedOrderId = res.order.id;
@@ -4305,7 +4405,6 @@
   $("#headerSignOutButton")?.addEventListener("click", performSignOut);
   $("#signInButton")?.addEventListener("click", () => authModal("chooser"));
   $("#listBusinessButton")?.addEventListener("click", beginSellerFlow);
-  $("#sellerCta")?.addEventListener("click", beginSellerFlow);
   $("#footerListBusiness")?.addEventListener("click", beginSellerFlow);
   $("#navDeliveryPartner")?.addEventListener("click", () => openRoleLoginOrDashboard("delivery_partner"));
   $("#footerDeliveryPartner")?.addEventListener("click", () => openRoleLoginOrDashboard("delivery_partner"));
@@ -4429,7 +4528,7 @@
       const selectedCartPay = String(data.get("paymentMethod") || "cod");
       const cartPaymentRef = selectedCartPay === "online" ? formatOnlinePaymentRef(data) : "";
       try {
-        const res = await apiFetch("/api/orders/from-cart", {
+        const res = await runDepotOrderSubmit(form, () => apiFetch("/api/orders/from-cart", {
           method: "POST",
           body: JSON.stringify({
             deliveryOption: String(data.get("deliveryOption") || "home_delivery"),
@@ -4445,7 +4544,8 @@
             customerLat: data.get("customerLat") ? Number(data.get("customerLat")) : null,
             customerLng: data.get("customerLng") ? Number(data.get("customerLng")) : null
           })
-        });
+        }));
+        if (!res) return;
         buyerTab = "track";
         if (res.orders && res.orders.length) trackedOrderId = res.orders[0].id;
         await refreshState(true);
